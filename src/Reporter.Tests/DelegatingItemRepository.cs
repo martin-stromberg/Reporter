@@ -112,4 +112,12 @@ public class DelegatingItemRepository : IItemRepository
     /// <inheritdoc />
     public virtual Task<IReadOnlyList<Guid>> GetAllIdsAsync(CancellationToken cancellationToken = default) =>
         _inner.GetAllIdsAsync(cancellationToken);
+
+    /// <inheritdoc />
+    public virtual Task<IReadOnlySet<string>> GetTombstoneKeysAsync(Guid feedId, CancellationToken cancellationToken = default) =>
+        _inner.GetTombstoneKeysAsync(feedId, cancellationToken);
+
+    /// <inheritdoc />
+    public virtual Task<int> PruneTombstonesAsync(Guid feedId, IReadOnlySet<string> deliveredKeys, CancellationToken cancellationToken = default) =>
+        _inner.PruneTombstonesAsync(feedId, deliveredKeys, cancellationToken);
 }

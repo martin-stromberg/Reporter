@@ -190,6 +190,8 @@ public interface IItemRepository
     /// <c>IsSavedForLater == true</c> are never deleted. The effective timestamp
     /// compared against the cutoff is <c>ReadAt</c>, falling back to
     /// <c>PublishedAt</c>; items with both values <c>null</c> are kept.
+    /// The <c>GuidOrHash</c> keys of the deleted rows are recorded as tombstones
+    /// so a feed that keeps serving them cannot reimport them as unread.
     /// </summary>
     /// <param name="cutoff">The cutoff timestamp; items whose effective timestamp is older are deleted.</param>
     /// <param name="cancellationToken">A token to cancel the operation.</param>
@@ -210,6 +212,8 @@ public interface IItemRepository
 
     /// <summary>
     /// Deletes all items with the specified identifiers asynchronously.
+    /// The <c>GuidOrHash</c> keys of the deleted rows are recorded as tombstones
+    /// so a feed that keeps serving them cannot reimport them as unread.
     /// </summary>
     /// <param name="ids">The identifiers of the items to delete.</param>
     /// <param name="cancellationToken">A token to cancel the operation.</param>
@@ -222,4 +226,24 @@ public interface IItemRepository
     /// <param name="cancellationToken">A token to cancel the operation.</param>
     /// <returns>A task that represents the asynchronous operation. The task result contains all item identifiers.</returns>
     Task<IReadOnlyList<Guid>> GetAllIdsAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Gets the tombstone keys of the specified feed asynchronously: the
+    /// <c>GuidOrHash</c> values recorded by the automatic deletion paths for
+    /// items of this feed.
+    /// </summary>
+    /// <param name="feedId">The feed identifier.</param>
+    /// <param name="cancellationToken">A token to cancel the operation.</param>
+    /// <returns>A task that represents the asynchronous operation. The task result contains the tombstone keys.</returns>
+    Task<IReadOnlySet<string>> GetTombstoneKeysAsync(Guid feedId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Removes the tombstones of the specified feed whose keys are no longer
+    /// delivered by the feed asynchronously.
+    /// </summary>
+    /// <param name="feedId">The feed identifier.</param>
+    /// <param name="deliveredKeys">The keys delivered in the current feed document.</param>
+    /// <param name="cancellationToken">A token to cancel the operation.</param>
+    /// <returns>A task that represents the asynchronous operation. The task result contains the number of removed tombstones.</returns>
+    Task<int> PruneTombstonesAsync(Guid feedId, IReadOnlySet<string> deliveredKeys, CancellationToken cancellationToken = default);
 }

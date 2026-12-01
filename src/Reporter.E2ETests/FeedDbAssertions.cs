@@ -1,5 +1,6 @@
 // Licensed under the PolyForm Noncommercial License 1.0.0 - see the LICENSE file in the project root for details.
 
+using System.Globalization;
 using Microsoft.Data.Sqlite;
 
 namespace Reporter.E2ETests;
@@ -69,6 +70,92 @@ public static class FeedDbAssertions
                 "SELECT COUNT(*) FROM items WHERE title = $title",
                 "$title",
                 title));
+
+    /// <summary>
+    /// Polls the <c>item_tombstones</c> table until at least one row exists or
+    /// the timeout elapses. The key itself is not matched because tombstones
+    /// may carry derived hash keys that the test cannot predict. Mirrors the
+    /// polling structure of <see cref="FeedExistsAsync"/>.
+    /// </summary>
+    /// <param name="databasePath">The path of the temp <c>reporter.db</c>.</param>
+    /// <param name="timeout">An optional timeout overriding the 15 s default.</param>
+    /// <returns>Whether a tombstone row exists.</returns>
+    public static Task<bool> ItemTombstonesExistAsync(string databasePath, TimeSpan? timeout = null)
+        => PollUntilExistsAsync(
+            databasePath,
+            timeout,
+            path => ExistsCoreTolerantAsync(
+                path,
+                "SELECT COUNT(*) FROM item_tombstones",
+                "$unused",
+                string.Empty));
+
+    /// <summary>
+    /// Polls the <c>sync_logs</c> table until a row whose message contains the
+    /// given fragment exists or the timeout elapses. Mirrors the polling
+    /// structure of <see cref="FeedExistsAsync"/>; <c>instr()</c> avoids LIKE
+    /// wildcard escaping on arbitrary message fragments.
+    /// </summary>
+    /// <param name="databasePath">The path of the temp <c>reporter.db</c>.</param>
+    /// <param name="fragment">The fragment expected inside a sync log message.</param>
+    /// <param name="timeout">An optional timeout overriding the 15 s default.</param>
+    /// <returns>Whether a sync log row with the fragment exists.</returns>
+    public static Task<bool> SyncLogMessageContainsAsync(string databasePath, string fragment, TimeSpan? timeout = null)
+        => PollUntilExistsAsync(
+            databasePath,
+            timeout,
+            path => ExistsCoreTolerantAsync(
+                path,
+                "SELECT COUNT(*) FROM sync_logs WHERE message IS NOT NULL AND instr(message, $fragment) > 0",
+                "$fragment",
+                fragment));
+
+    /// <summary>
+    /// Polls the <c>items</c> table until it is empty or the timeout elapses —
+    /// used after the startup cleanup deleted expired rows while the app may
+    /// still hold a write lock. Mirrors the polling structure of
+    /// <see cref="FeedExistsAsync"/>.
+    /// </summary>
+    /// <param name="databasePath">The path of the temp <c>reporter.db</c>.</param>
+    /// <param name="timeout">An optional timeout overriding the 15 s default.</param>
+    /// <returns>Whether the items table is empty.</returns>
+    public static Task<bool> ItemsAreEmptyAsync(string databasePath, TimeSpan? timeout = null)
+        => PollUntilExistsAsync(
+            databasePath,
+            timeout,
+            async path =>
+            {
+                try
+                {
+                    return await ItemCountAsync(path).ConfigureAwait(false) == 0;
+                }
+                catch (SqliteException)
+                {
+                    return false;
+                }
+            });
+
+    /// <summary>
+    /// Reads the current number of rows in the <c>items</c> table without
+    /// polling — meant for assertions after another awaited observable (e.g.
+    /// <see cref="SyncLogMessageContainsAsync"/>) proved the sync finished.
+    /// </summary>
+    /// <param name="databasePath">The path of the temp <c>reporter.db</c>.</param>
+    /// <returns>A task that represents the asynchronous operation. The task result contains the item row count, or -1 when the database file does not exist.</returns>
+    public static async Task<long> ItemCountAsync(string databasePath)
+    {
+        if (!File.Exists(databasePath))
+        {
+            return -1;
+        }
+
+        await using var connection = CreateReadOnlyConnection(databasePath);
+        await connection.OpenAsync().ConfigureAwait(false);
+        await using var command = connection.CreateCommand();
+        command.CommandText = "SELECT COUNT(*) FROM items";
+        var result = await command.ExecuteScalarAsync().ConfigureAwait(false);
+        return result is long count ? count : -1;
+    }
 
     /// <summary>
     /// Polls the <c>keywords</c> table until a feed-scoped row for the feed with
@@ -286,6 +373,25 @@ public static class FeedDbAssertions
         return result is long count && count > 0;
     }
 
+    // Like ExistsCoreAsync, but a transient query failure (e.g. a table the
+    // still-running schema migration has not created yet, or a busy database)
+    // counts as "not yet" instead of breaking the poll.
+    private static async Task<bool> ExistsCoreTolerantAsync(
+        string databasePath,
+        string commandText,
+        string parameterName,
+        string value)
+    {
+        try
+        {
+            return await ExistsCoreAsync(databasePath, commandText, parameterName, value).ConfigureAwait(false);
+        }
+        catch (SqliteException)
+        {
+            return false;
+        }
+    }
+
     /// <summary>
     /// Polls the <c>items.is_read</c> flag of the row with the given title
     /// until it matches <paramref name="isRead"/> or the timeout elapses.
@@ -355,6 +461,22 @@ public static class FeedDbAssertions
         => ExecuteWriteWithRetryAsync(databasePath, "UPDATE items SET is_read = 1 WHERE is_read = 0");
 
     /// <summary>
+    /// Marks every item row as read and backdates <c>read_at</c> beyond the
+    /// widest retention window so the startup cleanup of the next app launch
+    /// deletes the rows — the retention rule keys off
+    /// <c>ReadAt ?? PublishedAt</c>. Written in the same TEXT format EF Core
+    /// uses for <see cref="DateTime"/> columns. Retried briefly because the
+    /// app may hold a write lock while a sync is still finishing.
+    /// </summary>
+    /// <param name="databasePath">The path of the temp <c>reporter.db</c>.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    public static Task MarkAllItemsExpiredReadAsync(string databasePath)
+        => ExecuteWriteWithRetryAsync(
+            databasePath,
+            "UPDATE items SET is_read = 1, read_at = $readAt",
+            ("$readAt", DateTime.UtcNow.AddDays(-400).ToString("yyyy-MM-dd HH:mm:ss.fffffff", CultureInfo.InvariantCulture)));
+
+    /// <summary>
     /// Deletes every feed row together with its items and their stored
     /// contents. Tests that add feeds call this during cleanup so the shared
     /// feed list stays short: an accumulating list pushes newly added cards
@@ -370,12 +492,12 @@ public static class FeedDbAssertions
     /// <returns>A task that represents the asynchronous operation.</returns>
     public static async Task DeleteAllFeedsAsync(string databasePath, string contentDatabasePath)
     {
-        // The items and feed-scoped keywords are removed explicitly instead of
-        // relying on the foreign-key cascade so the cleanup does not depend on
-        // the connection's FK enforcement.
+        // The items, tombstones and feed-scoped keywords are removed explicitly
+        // instead of relying on the foreign-key cascade so the cleanup does not
+        // depend on the connection's FK enforcement.
         await ExecuteWriteWithRetryAsync(
             databasePath,
-            "DELETE FROM items; DELETE FROM keywords WHERE feed_id IS NOT NULL; DELETE FROM feeds");
+            "DELETE FROM items; DELETE FROM item_tombstones; DELETE FROM keywords WHERE feed_id IS NOT NULL; DELETE FROM feeds");
 
         // All items were removed, so every stored content row is orphaned —
         // clearing the table matches the outcome of the productive cascade.

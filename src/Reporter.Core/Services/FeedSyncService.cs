@@ -184,6 +184,7 @@ public class FeedSyncService : IFeedSyncService
     private async Task<SyncResult> RunSyncAsync(Feed feed, SyncLog log, CancellationToken cancellationToken)
     {
         var existingItems = await _itemRepository.GetByFeedAsync(feed.Id).ConfigureAwait(false);
+        var tombstoneKeys = await _itemRepository.GetTombstoneKeysAsync(feed.Id, cancellationToken).ConfigureAwait(false);
         var existingCount = existingItems.Count;
         var lastPublishedAt = existingItems
             .Where(i => i.PublishedAt.HasValue)
@@ -204,7 +205,7 @@ public class FeedSyncService : IFeedSyncService
             .GetImageIdsAsync(existingItems.Select(i => i.Id).ToList(), cancellationToken)
             .ConfigureAwait(false);
         var collected = CollectNewItems(
-            new CollectContext(feed, feedItems, existingItems, keywordTexts, imageItemIds),
+            new CollectContext(feed, feedItems, existingItems, tombstoneKeys, keywordTexts, imageItemIds),
             cancellationToken);
 
         var failedImageDownloads = await DownloadImagesAsync(
@@ -236,11 +237,20 @@ public class FeedSyncService : IFeedSyncService
             await _itemRepository.UpdateTagsAsync(collected.TagBackfill).ConfigureAwait(false);
         }
 
+        // Tombstones eines Schluessels, den das aktuelle Feed-Dokument nicht
+        // mehr ausliefert, werden hier verworfen — der Merksatz bleibt auf
+        // die weiter gelieferten Kandidaten beschraenkt.
+        if (tombstoneKeys.Count > 0)
+        {
+            await _itemRepository.PruneTombstonesAsync(feed.Id, collected.DeliveredKeys, cancellationToken).ConfigureAwait(false);
+        }
+
         var decision = DetermineHealth(newItems, feedItems.Count, existingCount, lastPublishedAt);
         var filteredSuffix = collected.FilteredCount > 0 ? $", {collected.FilteredCount} filtered" : string.Empty;
+        var suppressedSuffix = collected.SuppressedCount > 0 ? $", {collected.SuppressedCount} suppressed" : string.Empty;
         var message = decision.Status == FeedHealth.Warning
-            ? $"Synchronized {feedItems.Count} items, {newItems} new{filteredSuffix}. Health warning triggered."
-            : $"Synchronized {feedItems.Count} items, {newItems} new{filteredSuffix}.";
+            ? $"Synchronized {feedItems.Count} items, {newItems} new{filteredSuffix}{suppressedSuffix}. Health warning triggered."
+            : $"Synchronized {feedItems.Count} items, {newItems} new{filteredSuffix}{suppressedSuffix}.";
 
         var resolvedTitle = ResolveFeedTitle(feed, syndicationFeed);
 
@@ -283,9 +293,13 @@ public class FeedSyncService : IFeedSyncService
         var tagBackfill = new Dictionary<Guid, IReadOnlyList<string>>();
         var imageCandidates = new List<(Guid ItemId, string ImageUrl)>();
         var filteredCount = 0;
-        var knownKeys = new HashSet<string>(
+        var suppressedCount = 0;
+        var existingKeys = new HashSet<string>(
             context.ExistingItems.Select(i => i.GuidOrHash),
             StringComparer.Ordinal);
+        var knownKeys = new HashSet<string>(existingKeys, StringComparer.Ordinal);
+        knownKeys.UnionWith(context.TombstoneKeys);
+        var deliveredKeys = new HashSet<string>(StringComparer.Ordinal);
 
         // Items ohne gespeicherten Inhalt (z. B. nach einem Restore ohne
         // Content-Datenbank) erhalten den frisch gelesenen Inhalt nachgeladen;
@@ -322,9 +336,18 @@ public class FeedSyncService : IFeedSyncService
                 ? (DateTime?)null
                 : feedItem.PublishDate.UtcDateTime;
             var guidOrHash = NormalizeGuidOrHash(feedItem, link, publishedAt);
+            deliveredKeys.Add(guidOrHash);
 
             if (!knownKeys.Add(guidOrHash))
             {
+                // Ein erneut gelieferter Schluessel mit Tombstone ist ein
+                // Tombstone-Treffer: der Artikel wurde automatisch geloescht
+                // und wird nicht erneut als ungelesener Eintrag angelegt.
+                if (context.TombstoneKeys.Contains(guidOrHash))
+                {
+                    suppressedCount++;
+                }
+
                 if (backfillCandidates.Remove(guidOrHash, out var existingItemId) &&
                     GetContentHtml(feedItem) is { } backfillContent)
                 {
@@ -376,7 +399,7 @@ public class FeedSyncService : IFeedSyncService
             }
         }
 
-        return new CollectResult(newItemEntities, filteredCount, contentBackfill, tagBackfill, imageCandidates);
+        return new CollectResult(newItemEntities, filteredCount, suppressedCount, deliveredKeys, contentBackfill, tagBackfill, imageCandidates);
     }
 
     // Sequentielle Bild-Downloads: jeder Kandidat erhaelt ein ItemImage oder
@@ -618,6 +641,7 @@ public class FeedSyncService : IFeedSyncService
     /// <param name="Feed">The feed entity being synchronized.</param>
     /// <param name="FeedItems">The parsed syndication items of the downloaded feed.</param>
     /// <param name="ExistingItems">The items already stored for this feed.</param>
+    /// <param name="TombstoneKeys">The dedup keys recorded for automatically deleted items.</param>
     /// <param name="KeywordTexts">The active keyword filter texts.</param>
     /// <param name="ImageItemIds">Ids of existing items that already have a stored image.</param>
     /// <returns>A context record carrying all inputs of <see cref="CollectNewItems"/>.</returns>
@@ -625,6 +649,7 @@ public class FeedSyncService : IFeedSyncService
         Feed Feed,
         IReadOnlyList<SyndicationItem> FeedItems,
         IReadOnlyList<Item> ExistingItems,
+        IReadOnlySet<string> TombstoneKeys,
         IReadOnlyList<string> KeywordTexts,
         IReadOnlySet<Guid> ImageItemIds);
 
@@ -635,6 +660,8 @@ public class FeedSyncService : IFeedSyncService
     /// </summary>
     /// <param name="NewItems">The newly created item entities.</param>
     /// <param name="FilteredCount">The number of feed items removed by the keyword filter.</param>
+    /// <param name="SuppressedCount">The number of re-delivered items suppressed by a tombstone.</param>
+    /// <param name="DeliveredKeys">The dedup keys delivered in the current feed document.</param>
     /// <param name="ContentBackfill">Existing items whose stored content must be refetched.</param>
     /// <param name="TagBackfill">Existing items without stored tags mapped to the tags found in the feed.</param>
     /// <param name="ImageCandidates">Items whose article image should be downloaded.</param>
@@ -642,6 +669,8 @@ public class FeedSyncService : IFeedSyncService
     private sealed record CollectResult(
         List<Item> NewItems,
         int FilteredCount,
+        int SuppressedCount,
+        IReadOnlySet<string> DeliveredKeys,
         List<ItemContentEntry> ContentBackfill,
         Dictionary<Guid, IReadOnlyList<string>> TagBackfill,
         List<(Guid ItemId, string ImageUrl)> ImageCandidates);

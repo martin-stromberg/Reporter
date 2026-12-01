@@ -31,6 +31,7 @@ public class ReporterDbContextTests_Schema
         var feedCount = await context.Feeds.CountAsync();
         var categoryCount = await context.Categories.CountAsync();
         var itemCount = await context.Items.CountAsync();
+        var tombstoneCount = await context.ItemTombstones.CountAsync();
         var keywordCount = await context.Keywords.CountAsync();
         var settingsCount = await context.Settings.CountAsync();
         var syncLogCount = await context.SyncLogs.CountAsync();
@@ -39,6 +40,7 @@ public class ReporterDbContextTests_Schema
         Assert.Equal(0, feedCount);
         Assert.Equal(0, categoryCount);
         Assert.Equal(0, itemCount);
+        Assert.Equal(0, tombstoneCount);
         Assert.Equal(0, keywordCount);
         Assert.Equal(1, settingsCount);
         Assert.Equal(0, syncLogCount);
@@ -127,5 +129,48 @@ public class ReporterDbContextTests_Schema
         Assert.NotNull(tagsProperty);
         Assert.Equal("tags", tagsProperty.GetColumnName());
         Assert.True(tagsProperty.IsNullable);
+    }
+
+    /// <summary>
+    /// Verifies that the item tombstone entity is mapped to the expected table,
+    /// columns, unique index and cascade-deleting feed relationship.
+    /// </summary>
+    [Fact]
+    public void ItemTombstones_MappedToExpectedTable()
+    {
+        var connection = new SqliteConnection("DataSource=:memory:");
+        connection.Open();
+
+        var options = new DbContextOptionsBuilder<ReporterDbContext>()
+            .UseSqlite(connection)
+            .Options;
+
+        using var context = new ReporterDbContext(options);
+
+        var entityType = context.Model.FindEntityType(typeof(Reporter.Data.Entities.ItemTombstone));
+        Assert.NotNull(entityType);
+        Assert.Equal("item_tombstones", entityType.GetTableName());
+        Assert.Equal("id", entityType.FindProperty(nameof(Reporter.Data.Entities.ItemTombstone.Id))?.GetColumnName());
+        Assert.Equal("feed_id", entityType.FindProperty(nameof(Reporter.Data.Entities.ItemTombstone.FeedId))?.GetColumnName());
+        var keyProperty = entityType.FindProperty(nameof(Reporter.Data.Entities.ItemTombstone.GuidOrHash));
+        Assert.NotNull(keyProperty);
+        Assert.Equal("guid_or_hash", keyProperty.GetColumnName());
+        Assert.Equal(500, keyProperty.GetMaxLength());
+        Assert.False(keyProperty.IsNullable);
+        var deletedAtProperty = entityType.FindProperty(nameof(Reporter.Data.Entities.ItemTombstone.DeletedAt));
+        Assert.NotNull(deletedAtProperty);
+        Assert.Equal("deleted_at", deletedAtProperty.GetColumnName());
+        Assert.False(deletedAtProperty.IsNullable);
+
+        var uniqueIndex = Assert.Single(
+            entityType.GetIndexes(),
+            i => i.IsUnique &&
+                i.Properties.Select(p => p.Name).SequenceEqual(
+                    new[] { nameof(Reporter.Data.Entities.ItemTombstone.FeedId), nameof(Reporter.Data.Entities.ItemTombstone.GuidOrHash) }));
+        Assert.NotNull(uniqueIndex);
+
+        var foreignKey = Assert.Single(entityType.GetForeignKeys());
+        Assert.Equal(DeleteBehavior.Cascade, foreignKey.DeleteBehavior);
+        Assert.Equal(typeof(Reporter.Data.Entities.Feed), foreignKey.PrincipalEntityType.ClrType);
     }
 }
