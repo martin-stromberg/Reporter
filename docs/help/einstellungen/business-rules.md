@@ -27,6 +27,17 @@
 
 **Umsetzung:** `RetentionCleanupService.CleanupAsync` (Orchestrierung), `ItemRepository.GetExpiredKeywordCandidatesAsync` (Kandidaten), `ItemRepository.DeleteRangeAsync` (Löschung per IDs).
 
+## Tombstone-Merksatz der gelöschten Artikel
+
+**Beschreibung:** Beide automatischen Löschpfade konservieren vor der Löschung den `(FeedId, GuidOrHash)`-Schlüssel jedes entfernten Artikels in der Tabelle `item_tombstones`. Liefert der Feed denselben Artikel später erneut aus, unterdrückt ihn die Dedup-Prüfung (`knownKeys` = vorhandene ∪ Tombstone-Schlüssel) statt ihn als ungelesenen Neuzugang zu importieren.
+
+**Bedingungen:**
+- Gilt nur für automatische Löschungen (`DeleteExpiredAsync`, `DeleteRangeAsync`); das manuelle Löschen eines Artikels hinterlässt bewusst keinen Merksatz — ein erneut ausgelieferter Artikel kehrt dann regulär zurück.
+- Tombstones verfallen implizit: Nach einem erfolgreichen Abruf entfernt `PruneTombstonesAsync` Einträge, deren Schlüssel im Feed nicht mehr ausgeliefert werden.
+- Unterdrückte Treffer werden in der `SyncLog.Message` als `, N suppressed` ausgewiesen.
+
+**Umsetzung:** `ItemRepository.RecordTombstonesAsync`/`GetTombstoneKeysAsync`/`PruneTombstonesAsync`, `FeedSyncService.CollectNewItems` (`SuppressedCount`/`DeliveredKeys`) — siehe [Aufbewahrung](../anwendung/aufbewahrung.md) und [Synchronisation](../anwendung/synchronisation.md).
+
 ## Keyword-Matching ist fest verdrahtet
 
 **Beschreibung:** Die Match-Semantik ist Teilwort + case-insensitiv und **nicht** konfigurierbar. In der UI ist das als nicht-interaktives Badge „Immer aktiv" (`SettingsKeywordMatchStatus`) neben der Zeile „Teilwort, Groß-/Kleinschreibung egal" (`SettingsKeywordMatchLabel`) dargestellt.

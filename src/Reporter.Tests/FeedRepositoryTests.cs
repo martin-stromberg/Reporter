@@ -354,4 +354,35 @@ public class FeedRepositoryTests : IDisposable
         Assert.Equal("global", global.KeywordText);
         Assert.Null(global.FeedId);
     }
+
+    /// <summary>
+    /// Verifies that deleting a feed removes its item tombstones via the
+    /// foreign key cascade so no orphaned suppression keys remain.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    [Fact]
+    public async Task DeleteAsync_RemovesItemTombstones()
+    {
+        var feed = new Feed { Id = Guid.NewGuid(), Url = "https://example.com/feed", Title = "Feed", NotificationsEnabled = true };
+        await _repository.AddAsync(feed);
+        var itemRepository = new ItemRepository(_factory, _contentStore);
+        var item = new Item
+        {
+            Id = Guid.NewGuid(),
+            FeedId = feed.Id,
+            Title = "Expired",
+            GuidOrHash = "expired",
+            IsRead = true,
+            IsSavedForLater = false,
+            PublishedAt = DateTime.UtcNow.AddDays(-60),
+            ReadAt = DateTime.UtcNow.AddDays(-40),
+        };
+        await itemRepository.AddAsync(item);
+        await itemRepository.DeleteExpiredAsync(DateTime.UtcNow.AddDays(-30));
+        Assert.Equal(new HashSet<string> { "expired" }, await itemRepository.GetTombstoneKeysAsync(feed.Id));
+
+        await _repository.DeleteAsync(feed.Id);
+
+        Assert.Empty(await itemRepository.GetTombstoneKeysAsync(feed.Id));
+    }
 }

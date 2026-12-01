@@ -526,6 +526,63 @@ public class RetentionCleanupServiceTests : IDisposable
     }
 
     /// <summary>
+    /// Verifies that the retention rule records a tombstone for every deleted
+    /// item so a feed that keeps serving the article cannot reimport it.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    [Fact]
+    public async Task CleanupAsync_RetentionRule_RecordsTombstones()
+    {
+        var feedId = await TestDataSeeder.SeedFeedAsync(_factory);
+        var expiredRead = new Item
+        {
+            Id = Guid.NewGuid(),
+            FeedId = feedId,
+            Title = "Expired Read",
+            GuidOrHash = "expired-read",
+            IsRead = true,
+            IsSavedForLater = false,
+            PublishedAt = DateTime.UtcNow.AddDays(-60),
+            ReadAt = DateTime.UtcNow.AddDays(-40),
+        };
+        await _itemRepository.AddAsync(expiredRead);
+
+        var deleted = await _service.CleanupAsync();
+
+        Assert.Equal(1, deleted);
+        Assert.Equal(new HashSet<string> { "expired-read" }, await _itemRepository.GetTombstoneKeysAsync(feedId));
+    }
+
+    /// <summary>
+    /// Verifies that the keyword deletion rule records a tombstone for every
+    /// deleted item so a feed that keeps serving the article cannot reimport it.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    [Fact]
+    public async Task CleanupAsync_KeywordRule_RecordsTombstones()
+    {
+        var feedId = await TestDataSeeder.SeedFeedAsync(_factory);
+        await _keywordRepository.AddAsync(new Keyword { Id = Guid.NewGuid(), KeywordText = "Werbung" });
+        var matched = new Item
+        {
+            Id = Guid.NewGuid(),
+            FeedId = feedId,
+            Title = "Jetzt Werbung sichern",
+            GuidOrHash = "matched",
+            IsRead = true,
+            IsSavedForLater = false,
+            PublishedAt = DateTime.UtcNow.AddDays(-60),
+            ReadAt = DateTime.UtcNow.AddDays(-1),
+        };
+        await _itemRepository.AddAsync(matched);
+
+        var deleted = await _service.CleanupAsync();
+
+        Assert.Equal(1, deleted);
+        Assert.Equal(new HashSet<string> { "matched" }, await _itemRepository.GetTombstoneKeysAsync(feedId));
+    }
+
+    /// <summary>
     /// Verifies that CleanupAsync removes image-only content store entries
     /// whose item no longer exists, because <c>GetItemIdsAsync</c> covers
     /// image-only rows as well.

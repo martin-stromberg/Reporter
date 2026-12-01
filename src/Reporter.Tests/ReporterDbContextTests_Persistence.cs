@@ -245,4 +245,143 @@ public class ReporterDbContextTests_Persistence
 
         Assert.Equal("SWB, Stadtbahnen", reloaded.Tags);
     }
+
+    /// <summary>
+    /// Verifies that an item tombstone survives a persist roundtrip with all fields.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    [Fact]
+    public async Task ItemTombstone_PersistRoundtrip()
+    {
+        var connection = new SqliteConnection("DataSource=:memory:");
+        connection.Open();
+
+        var options = new DbContextOptionsBuilder<ReporterDbContext>()
+            .UseSqlite(connection)
+            .Options;
+
+        await using var context = new ReporterDbContext(options);
+        await context.Database.EnsureCreatedAsync();
+
+        var feed = new Feed
+        {
+            Url = "https://example.com/feed",
+            Title = "Example Feed",
+        };
+        context.Feeds.Add(feed);
+        await context.SaveChangesAsync();
+
+        var deletedAt = new DateTime(2026, 12, 1, 8, 30, 0, DateTimeKind.Utc);
+        var tombstone = new ItemTombstone
+        {
+            Id = Guid.NewGuid(),
+            FeedId = feed.Id,
+            GuidOrHash = "guid:abc123",
+            DeletedAt = deletedAt,
+        };
+        context.ItemTombstones.Add(tombstone);
+        await context.SaveChangesAsync();
+
+        var reloaded = await context.ItemTombstones.AsNoTracking().FirstAsync(t => t.Id == tombstone.Id);
+
+        Assert.Equal(feed.Id, reloaded.FeedId);
+        Assert.Equal("guid:abc123", reloaded.GuidOrHash);
+        Assert.Equal(deletedAt, reloaded.DeletedAt);
+    }
+
+    /// <summary>
+    /// Verifies that the unique (feed_id, guid_or_hash) index rejects a second
+    /// tombstone with the same key while a different feed may keep the same key.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    [Fact]
+    public async Task ItemTombstone_UniqueIndex_RejectsDuplicateKey()
+    {
+        var connection = new SqliteConnection("DataSource=:memory:");
+        connection.Open();
+
+        var options = new DbContextOptionsBuilder<ReporterDbContext>()
+            .UseSqlite(connection)
+            .Options;
+
+        await using var context = new ReporterDbContext(options);
+        await context.Database.EnsureCreatedAsync();
+
+        var feed = new Feed
+        {
+            Url = "https://example.com/feed",
+            Title = "Example Feed",
+        };
+        var otherFeed = new Feed
+        {
+            Url = "https://example.com/other",
+            Title = "Other Feed",
+        };
+        context.Feeds.AddRange(feed, otherFeed);
+        context.ItemTombstones.Add(new ItemTombstone
+        {
+            Id = Guid.NewGuid(),
+            FeedId = feed.Id,
+            GuidOrHash = "dup",
+            DeletedAt = DateTime.UtcNow,
+        });
+        context.ItemTombstones.Add(new ItemTombstone
+        {
+            Id = Guid.NewGuid(),
+            FeedId = otherFeed.Id,
+            GuidOrHash = "dup",
+            DeletedAt = DateTime.UtcNow,
+        });
+        await context.SaveChangesAsync();
+
+        context.ItemTombstones.Add(new ItemTombstone
+        {
+            Id = Guid.NewGuid(),
+            FeedId = feed.Id,
+            GuidOrHash = "dup",
+            DeletedAt = DateTime.UtcNow,
+        });
+
+        await Assert.ThrowsAsync<DbUpdateException>(() => context.SaveChangesAsync());
+    }
+
+    /// <summary>
+    /// Verifies that deleting a feed removes its tombstones via the foreign key
+    /// cascade.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    [Fact]
+    public async Task ItemTombstone_FeedDelete_Cascades()
+    {
+        var connection = new SqliteConnection("DataSource=:memory:");
+        connection.Open();
+        await using var pragmas = new SqliteCommand("PRAGMA foreign_keys = ON", connection);
+        await pragmas.ExecuteNonQueryAsync();
+
+        var options = new DbContextOptionsBuilder<ReporterDbContext>()
+            .UseSqlite(connection)
+            .Options;
+
+        await using var context = new ReporterDbContext(options);
+        await context.Database.EnsureCreatedAsync();
+
+        var feed = new Feed
+        {
+            Url = "https://example.com/feed",
+            Title = "Example Feed",
+        };
+        context.Feeds.Add(feed);
+        context.ItemTombstones.Add(new ItemTombstone
+        {
+            Id = Guid.NewGuid(),
+            FeedId = feed.Id,
+            GuidOrHash = "cascade",
+            DeletedAt = DateTime.UtcNow,
+        });
+        await context.SaveChangesAsync();
+
+        await context.Feeds.Where(f => f.Id == feed.Id).ExecuteDeleteAsync();
+
+        Assert.Equal(0, await context.ItemTombstones.CountAsync());
+    }
 }
