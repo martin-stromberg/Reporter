@@ -36,6 +36,11 @@ public class ReporterDbContext : DbContext
     public DbSet<Item> Items { get; set; } = null!;
 
     /// <summary>
+    /// Gets or sets the set of <see cref="ItemTombstone"/> entities.
+    /// </summary>
+    public DbSet<ItemTombstone> ItemTombstones { get; set; } = null!;
+
+    /// <summary>
     /// Gets or sets the set of <see cref="Keyword"/> entities.
     /// </summary>
     public DbSet<Keyword> Keywords { get; set; } = null!;
@@ -66,6 +71,7 @@ public class ReporterDbContext : DbContext
         ConfigureCategory(modelBuilder.Entity<Category>());
         ConfigureFeed(modelBuilder.Entity<Feed>());
         ConfigureItem(modelBuilder.Entity<Item>());
+        ConfigureItemTombstone(modelBuilder.Entity<ItemTombstone>());
         ConfigureKeyword(modelBuilder.Entity<Keyword>());
         ConfigureSettings(modelBuilder.Entity<Settings>());
         ConfigureSyncLog(modelBuilder.Entity<SyncLog>());
@@ -115,6 +121,19 @@ public class ReporterDbContext : DbContext
         entity.Property(e => e.IsSavedForLater).HasColumnName("is_saved_for_later");
         entity.Property(e => e.ReadAt).HasColumnName("read_at");
         entity.Property(e => e.Tags).HasColumnName("tags");
+
+        entity.HasOne(e => e.Feed).WithMany().HasForeignKey(e => e.FeedId).IsRequired().OnDelete(DeleteBehavior.Cascade);
+        entity.HasIndex(e => new { e.FeedId, e.GuidOrHash }).IsUnique();
+    }
+
+    private static void ConfigureItemTombstone(EntityTypeBuilder<ItemTombstone> entity)
+    {
+        entity.ToTable("item_tombstones");
+        entity.HasKey(e => e.Id);
+        entity.Property(e => e.Id).HasColumnName("id");
+        entity.Property(e => e.FeedId).HasColumnName("feed_id");
+        entity.Property(e => e.GuidOrHash).HasColumnName("guid_or_hash").HasMaxLength(500).IsRequired();
+        entity.Property(e => e.DeletedAt).HasColumnName("deleted_at").IsRequired();
 
         entity.HasOne(e => e.Feed).WithMany().HasForeignKey(e => e.FeedId).IsRequired().OnDelete(DeleteBehavior.Cascade);
         entity.HasIndex(e => new { e.FeedId, e.GuidOrHash }).IsUnique();

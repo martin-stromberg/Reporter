@@ -538,15 +538,21 @@ public class ItemRepository : IItemRepository
     public async Task<int> DeleteExpiredAsync(DateTime cutoff, CancellationToken cancellationToken = default)
     {
         await using var context = await _factory.CreateDbContextAsync(cancellationToken);
-        var ids = await context.Items
+        var candidates = await context.Items
             .Where(i => i.IsRead && !i.IsSavedForLater && (i.ReadAt ?? i.PublishedAt) < cutoff)
-            .Select(i => i.Id)
+            .Select(i => new { i.Id, i.FeedId, i.GuidOrHash })
             .ToListAsync(cancellationToken);
-        if (ids.Count == 0)
+        if (candidates.Count == 0)
         {
             return 0;
         }
 
+        await RecordTombstonesAsync(
+            context,
+            candidates.Select(c => (c.FeedId, c.GuidOrHash)).ToList(),
+            cancellationToken);
+
+        var ids = candidates.Select(c => c.Id).ToList();
         var deleted = await context.Items
             .Where(i => ids.Contains(i.Id))
             .ExecuteDeleteAsync(cancellationToken);
@@ -575,6 +581,15 @@ public class ItemRepository : IItemRepository
         }
 
         await using var context = await _factory.CreateDbContextAsync(cancellationToken);
+        var keys = await context.Items
+            .Where(i => ids.Contains(i.Id))
+            .Select(i => new { i.FeedId, i.GuidOrHash })
+            .ToListAsync(cancellationToken);
+        await RecordTombstonesAsync(
+            context,
+            keys.Select(k => (k.FeedId, k.GuidOrHash)).ToList(),
+            cancellationToken);
+
         var deleted = await context.Items
             .Where(i => ids.Contains(i.Id))
             .ExecuteDeleteAsync(cancellationToken);
@@ -590,6 +605,72 @@ public class ItemRepository : IItemRepository
             .AsNoTracking()
             .Select(i => i.Id)
             .ToListAsync(cancellationToken);
+    }
+
+    /// <inheritdoc />
+    public async Task<IReadOnlySet<string>> GetTombstoneKeysAsync(Guid feedId, CancellationToken cancellationToken = default)
+    {
+        await using var context = await _factory.CreateDbContextAsync(cancellationToken);
+        var keys = await context.ItemTombstones
+            .AsNoTracking()
+            .Where(t => t.FeedId == feedId)
+            .Select(t => t.GuidOrHash)
+            .ToListAsync(cancellationToken);
+        return new HashSet<string>(keys, StringComparer.Ordinal);
+    }
+
+    /// <inheritdoc />
+    public async Task<int> PruneTombstonesAsync(Guid feedId, IReadOnlySet<string> deliveredKeys, CancellationToken cancellationToken = default)
+    {
+        await using var context = await _factory.CreateDbContextAsync(cancellationToken);
+        var delivered = deliveredKeys.ToArray();
+        return await context.ItemTombstones
+            .Where(t => t.FeedId == feedId && !delivered.Contains(t.GuidOrHash))
+            .ExecuteDeleteAsync(cancellationToken);
+    }
+
+    // Conserves the dedup keys of the deleted rows in item_tombstones so a
+    // feed that keeps serving the same articles cannot reimport them as
+    // unread entries. Keys already recorded are skipped up front — the
+    // (feed_id, guid_or_hash) unique index remains the backstop for a
+    // residual race.
+    private static async Task RecordTombstonesAsync(
+        ReporterDbContext context,
+        IReadOnlyList<(Guid FeedId, string GuidOrHash)> deletedKeys,
+        CancellationToken cancellationToken)
+    {
+        if (deletedKeys.Count == 0)
+        {
+            return;
+        }
+
+        var feedIds = deletedKeys.Select(k => k.FeedId).Distinct().ToArray();
+        var existing = await context.ItemTombstones
+            .Where(t => feedIds.Contains(t.FeedId))
+            .Select(t => new { t.FeedId, t.GuidOrHash })
+            .ToListAsync(cancellationToken);
+        var existingKeys = new HashSet<(Guid FeedId, string GuidOrHash)>(
+            existing.Select(e => (e.FeedId, e.GuidOrHash)));
+
+        var deletedAt = DateTime.UtcNow;
+        var missing = deletedKeys
+            .Distinct()
+            .Where(k => !existingKeys.Contains(k))
+            .Select(k => new Reporter.Data.Entities.ItemTombstone
+            {
+                Id = Guid.NewGuid(),
+                FeedId = k.FeedId,
+                GuidOrHash = k.GuidOrHash,
+                DeletedAt = deletedAt,
+            })
+            .ToList();
+        if (missing.Count == 0)
+        {
+            return;
+        }
+
+        context.ItemTombstones.AddRange(missing);
+        await context.SaveChangesAsync(cancellationToken);
     }
 
     // Shared packet predicate for the read, count and mark paths so "mark all

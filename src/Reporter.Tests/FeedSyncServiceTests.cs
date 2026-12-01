@@ -1731,4 +1731,186 @@ public class FeedSyncServiceTests : IDisposable
         Assert.Equal(FeedHealth.Ok, result.Status);
         Assert.Empty(_imageService.RequestedUrls);
     }
+
+    /// <summary>
+    /// Verifies that an automatically deleted item whose key the feed keeps
+    /// delivering is suppressed by its tombstone instead of being reimported
+    /// as an unread entry.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    [Fact]
+    public async Task SyncFeedAsync_TombstonedKey_NotReimported()
+    {
+        var feedId = await TestDataSeeder.SeedFeedAsync(_feedRepository);
+        var xml = TestFeedXml.Rss(
+        [
+            ("Old Article", "https://example.com/old", "guid-old", DateTime.UtcNow, "Description"),
+        ]);
+        var service = CreateService(xml);
+        await service.SyncFeedAsync(feedId);
+        var stored = await _itemRepository.GetByFeedAsync(feedId);
+        Assert.Single(stored);
+
+        // The automatic deletion paths record the dedup key as a tombstone.
+        await _itemRepository.DeleteRangeAsync(stored.Select(i => i.Id).ToList());
+
+        var result = await service.SyncFeedAsync(feedId);
+
+        Assert.Equal(FeedHealth.Ok, result.Status);
+        Assert.Equal(0, result.NewItems);
+        Assert.Empty(await _itemRepository.GetByFeedAsync(feedId));
+    }
+
+    /// <summary>
+    /// Verifies that a tombstone-suppressed item does not trigger a
+    /// notification through the real <see cref="NotificationService"/>
+    /// decision chain.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    [Fact]
+    public async Task SyncFeedAsync_TombstonedKey_NotNotified()
+    {
+        var feedId = await TestDataSeeder.SeedFeedAsync(_feedRepository);
+        var localNotifications = new FakeLocalNotificationService();
+        var xml = TestFeedXml.Rss(
+        [
+            ("Old Article", "https://example.com/old", "guid-old", DateTime.UtcNow, "Description"),
+            ("Fresh Article", "https://example.com/fresh", "guid-fresh", DateTime.UtcNow, "Description"),
+        ]);
+        var service = CreateService(xml, notificationService: CreateNotificationService(localNotifications));
+        await service.SyncFeedAsync(feedId);
+        var stored = await _itemRepository.GetByFeedAsync(feedId);
+        var tombstoned = Assert.Single(stored, i => i.GuidOrHash == "guid-old");
+        await _itemRepository.DeleteRangeAsync(new List<Guid> { tombstoned.Id });
+        localNotifications.ShownNotifications.Clear();
+
+        var result = await service.SyncFeedAsync(feedId);
+
+        Assert.Equal(FeedHealth.Ok, result.Status);
+        Assert.Equal(0, result.NewItems);
+        Assert.Empty(localNotifications.ShownNotifications);
+    }
+
+    /// <summary>
+    /// Verifies that the sync log message reports the number of suppressed
+    /// re-deliveries and that the <see cref="SyncResult"/> carries the same
+    /// text.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    [Fact]
+    public async Task SyncFeedAsync_TombstonedKey_LogCountsSuppressed()
+    {
+        var feedId = await TestDataSeeder.SeedFeedAsync(_feedRepository);
+        var xml = TestFeedXml.Rss(
+        [
+            ("Old Article", "https://example.com/old", "guid-old", DateTime.UtcNow, "Description"),
+            ("Kept Article", "https://example.com/kept", "guid-kept", DateTime.UtcNow, "Description"),
+        ]);
+        var service = CreateService(xml);
+        await service.SyncFeedAsync(feedId);
+        var stored = await _itemRepository.GetByFeedAsync(feedId);
+        var tombstoned = Assert.Single(stored, i => i.GuidOrHash == "guid-old");
+        await _itemRepository.DeleteRangeAsync(new List<Guid> { tombstoned.Id });
+
+        var result = await service.SyncFeedAsync(feedId);
+
+        Assert.Equal(FeedHealth.Ok, result.Status);
+        Assert.Equal(0, result.NewItems);
+        Assert.NotNull(result.Message);
+        Assert.Contains(", 1 suppressed", result.Message);
+
+        var logs = await _syncLogRepository.GetAllAsync();
+        var log = Assert.Single(logs, l => l.FinishedAt.HasValue && l.Message == result.Message);
+        Assert.Equal(result.Message, log.Message);
+    }
+
+    /// <summary>
+    /// Verifies that a tombstone whose key the feed no longer delivers is
+    /// pruned on the next successful sync while still-delivered keys survive.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    [Fact]
+    public async Task SyncFeedAsync_UndeliveredTombstoneKey_Pruned()
+    {
+        var feedId = await TestDataSeeder.SeedFeedAsync(_feedRepository);
+        var xml = TestFeedXml.Rss(
+        [
+            ("Old Article", "https://example.com/old", "guid-old", DateTime.UtcNow, "Description"),
+        ]);
+        var service = CreateService(xml);
+        await service.SyncFeedAsync(feedId);
+        var stored = await _itemRepository.GetByFeedAsync(feedId);
+        await _itemRepository.DeleteRangeAsync(stored.Select(i => i.Id).ToList());
+        Assert.Equal(new HashSet<string> { "guid-old" }, await _itemRepository.GetTombstoneKeysAsync(feedId));
+
+        // The feed document no longer serves the tombstoned article.
+        var shrunkXml = TestFeedXml.Rss(
+        [
+            ("Other Article", "https://example.com/other", "guid-other", DateTime.UtcNow, "Description"),
+        ]);
+        var result = await CreateService(shrunkXml).SyncFeedAsync(feedId);
+
+        Assert.Equal(FeedHealth.Ok, result.Status);
+        Assert.Equal(1, result.NewItems);
+        Assert.Empty(await _itemRepository.GetTombstoneKeysAsync(feedId));
+    }
+
+    /// <summary>
+    /// Verifies that suppressing a re-delivered tombstoned item does not lift
+    /// the no-recent-items warning: the suppressed article is not a new item.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    [Fact]
+    public async Task SyncFeedAsync_TombstonedKey_KeepsNoRecentItemsWarning()
+    {
+        var feedId = await TestDataSeeder.SeedFeedAsync(_feedRepository);
+        var pubDate = DateTime.UtcNow.AddDays(-40);
+        var xml = TestFeedXml.Rss(
+        [
+            ("Stale Article", "https://example.com/stale", "guid-stale", pubDate, "Description"),
+            ("Dropped Article", "https://example.com/dropped", "guid-dropped", pubDate, "Description"),
+        ]);
+        var service = CreateService(xml);
+        await service.SyncFeedAsync(feedId);
+        var stored = await _itemRepository.GetByFeedAsync(feedId);
+        var dropped = Assert.Single(stored, i => i.GuidOrHash == "guid-dropped");
+        await _itemRepository.DeleteRangeAsync(new List<Guid> { dropped.Id });
+
+        var result = await service.SyncFeedAsync(feedId);
+
+        Assert.Equal(FeedHealth.Warning, result.Status);
+        Assert.Equal(0, result.NewItems);
+        Assert.NotNull(result.Message);
+        Assert.Contains(", 1 suppressed", result.Message);
+
+        var feed = await _feedRepository.GetByIdAsync(feedId);
+        Assert.NotNull(feed);
+        Assert.Equal(FeedHealth.Warning, feed.HealthStatus);
+        Assert.Equal(FeedSyncWarningKind.NoRecentItems, feed.LastMessageKind);
+    }
+
+    /// <summary>
+    /// Verifies that a key delivered twice within the same feed document is
+    /// not counted as suppressed: the duplicate is a document-internal
+    /// duplicate, not a tombstone hit, so the sync log stays silent.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    [Fact]
+    public async Task SyncFeedAsync_DuplicateGuidInDocument_NotCountedAsSuppressed()
+    {
+        var feedId = await TestDataSeeder.SeedFeedAsync(_feedRepository);
+        var xml = TestFeedXml.Rss(
+        [
+            ("Dup Article", "https://example.com/dup", "guid-dup", DateTime.UtcNow, "Description"),
+            ("Dup Article", "https://example.com/dup", "guid-dup", DateTime.UtcNow, "Description"),
+        ]);
+        var service = CreateService(xml);
+
+        var result = await service.SyncFeedAsync(feedId);
+
+        Assert.Equal(FeedHealth.Ok, result.Status);
+        Assert.Equal(1, result.NewItems);
+        Assert.NotNull(result.Message);
+        Assert.DoesNotContain("suppressed", result.Message);
+    }
 }
