@@ -71,6 +71,63 @@ NSAllowsArbitraryLoads = true`. **Begründung für das Review-Team:**
 (Kurzfassung steht bereits in `docs/help/anwendung/architektur.md` — dieser
 Abschnitt ist die für den Review-Dialog bestimmte konsolidierte Fassung.)
 
+## Transportsicherheit für Klartext-Feeds (Issue #226)
+
+Die Klartext-Ausnahme ist durch mehrere produktseitige Schutzmaßnahmen
+eingegrenzt — relevante Erläuterungen für den Review-Dialog:
+
+- **Nutzerbestätigte HTTPS-Präferenz:** Beim Hinzufügen oder Bearbeiten einer
+  expliziten `http://`-Feed-URL prüft die App einmalig pro Nutzeraktion
+  (`FeedHttpsUpgradeService`, GET mit 5-s-Timeout), ob dieselbe URL per HTTPS
+  einen gültigen Feed liefert. Nur nach sichtbarer Bestätigung durch den
+  Anwender wird die HTTPS-Variante gespeichert; bei Ablehnung oder
+  Fehlschlag bleibt der Klartext-Feed voll funktionsfähig. Die Probe läuft
+  ausschließlich in diesen beiden interaktiven Pfaden — niemals im
+  Hintergrund-Sync.
+- **Redirect-Kontrolle:** Redirects werden nicht mehr vom System-Handler
+  blind gefolgt, sondern von einem eigenen Loop (`FeedTransportHandler`,
+  `HttpClientHandler.AllowAutoRedirect = false`) mit einer Schema-Matrix:
+  `http→http`, `http→https` und `https→https` werden gefolgt; **jeder
+  HTTPS→HTTP-Übergang wird verweigert** — auch indirekt, wenn ein früherer
+  Hop der Kette HTTPS war. Solche Downgrades enden als persistierter,
+  sichtbarer Feed-Fehler (`HttpsDowngradeBlocked`). Maximal **5 Redirect-Hops**
+  (vorläufige Sicherheitsbegrenzung; Tuning/Feinschliff gehört zu Issue
+  **#227**, nicht zu diesem Change). Ziele außerhalb von `http(s)` werden
+  nicht gefolgt; `Authorization`/`Cookie`/`Proxy-Authorization` werden bei
+  Originwechsel nicht mitgesendet. Fehlermeldungen enthalten nur
+  Schema/Host/Port — niemals Pfad, Query oder Credentials.
+- **Transparenz:** Cleartext-Feeds tragen eine sichtbare, nicht interaktive
+  Markierung „Unverschlüsselt (HTTP)" auf der Feed-Karte und in der
+  Detailansicht (abgeleitet aus dem gespeicherten URL-Schema, keine
+  Datenbankmigration).
+- **Artikel-Subressourcen:** Die CSP der Artikelansicht ist von `img-src *`
+  auf `img-src https: data: blob:` verschärft — Klartext-Nachladebilder in
+  Artikeln werden im WebView blockiert. Das erste Artikelbild wird online
+  wie offline als lokale `data:`-Kopie eingebettet, sofern es beim Sync
+  heruntergeladen werden konnte.
+- **Native Bildanzeigen:** Native `Image`-Controls erhalten keine entfernten
+  HTTP(S)-URLs mehr, weil ihre Plattform-Loader Redirects außerhalb der
+  gemeinsamen Transport-Pipeline folgen könnten. Listen zeigen Artikelbilder
+  ausschließlich aus bereits durch diese Pipeline geladenen lokalen Bytes;
+  andernfalls erscheint der Initialen-Fallback. Remote-Favicons werden nicht
+  plattformseitig nachgeladen. Die positive `SecureRemoteImageUrl`-Sperre
+  lässt nur eindeutig lokale bzw. inline `data:`-Quellen für native Anzeige
+  durch und verwirft `http` wie `https`.
+
+**Restrisiken (bewusst akzeptiert):** Feed-Abruf und Feed-Suche bleiben für
+vom Anwender ausdrücklich eingegebene Klartext-URLs unverschlüsselt —
+inhaltslesbar und manipulierbar im Netz; dafür existiert die sichtbare
+Markierung. Die 5-Hop-Grenze ist eine vorläufige Schranke ohne
+nutzerseitige Konfiguration (#227).
+
+**Mac Catalyst / #231:** Die Maßnahmen gelten plattformübergreifend — auch
+unter Mac Catalyst — weil sie im gemeinsamen `HttpClient`/
+`FeedTransportHandler` stecken; die ATS-Ausnahme bleibt dort unverändert und
+gleichermaßen dokumentiert. Neue Fehlermeldungen und Protokolltexte dieses
+Changes enthalten keine Pfade, Queries oder Credentials; die übergreifende
+Reduktion sensitiver URL-Bestandteile in Debugberichten bleibt Issue **#231**
+vorbehalten.
+
 ## Review-Hinweis: kein Login, Demo-Inhalt
 
 > The app requires **no sign-in and no account**. On first launch it seeds a

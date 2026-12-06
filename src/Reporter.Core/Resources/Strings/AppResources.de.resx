@@ -596,6 +596,18 @@
   <data name="FeedErrorKindInsecureHttpBlocked" xml:space="preserve">
     <value>Die Feed-Adresse verwendet unverschlüsseltes HTTP — die unsichere Verbindung wurde blockiert oder der Server verweigert Klartext. Stelle den Feed wenn möglich auf HTTPS um.</value>
   </data>
+  <data name="FeedErrorKindHttpsDowngradeBlocked" xml:space="preserve">
+    <value>Der Server hat von einer verschlüsselten Verbindung (HTTPS) auf eine unverschlüsselte (HTTP) zurückverwiesen. Die App hat diese unsichere Umleitung blockiert. Prüfe in den Feed-Einstellungen, ob die Feed-Adresse mit „https://" beginnt, und korrigiere sie bei Bedarf. Bleibt der Fehler bestehen, wende dich an den Anbieter des Feeds.</value>
+  </data>
+  <data name="FeedTransportInsecureLabel" xml:space="preserve">
+    <value>Unverschlüsselt (HTTP)</value>
+  </data>
+  <data name="FeedHttpsUpgradePromptTitle" xml:space="preserve">
+    <value>HTTPS verwenden?</value>
+  </data>
+  <data name="FeedHttpsUpgradePromptMessage" xml:space="preserve">
+    <value>Dieselbe Feed-Adresse ist verschlüsselt unter {0} erreichbar. Soll die sichere Adresse verwendet werden?</value>
+  </data>
   <data name="FeedErrorKindHttpStatus" xml:space="preserve">
     <value>Der Feed-Server hat einen HTTP-Fehler gemeldet.</value>
   </data>

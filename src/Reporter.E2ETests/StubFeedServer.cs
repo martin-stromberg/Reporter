@@ -22,6 +22,8 @@ public sealed class StubFeedServer : IAsyncLifetime
 {
     private WebApplication? _app;
     private int _externalLinkHitCount;
+    private int _redirectLoopHitCount;
+    private int _remoteFollowupImageHitCount;
 
     // A valid 64x48 PNG — large enough to render as a visibly sized image in
     // the article detail WebView (the E2E image assertion requires >= 40 px
@@ -41,6 +43,16 @@ public sealed class StubFeedServer : IAsyncLifetime
     /// browser (not the in-app WebView) fetched the URL.
     /// </summary>
     public int ExternalLinkHitCount => _externalLinkHitCount;
+
+    /// <summary>
+    /// Gets the number of requests received on the redirect loop endpoint, including the initial request.
+    /// </summary>
+    public int RedirectLoopHitCount => _redirectLoopHitCount;
+
+    /// <summary>
+    /// Gets the number of requests received for the cleartext follow-up article image.
+    /// </summary>
+    public int RemoteFollowupImageHitCount => _remoteFollowupImageHitCount;
 
     /// <summary>
     /// Gets the directory endpoint URL the app under test is pointed at via
@@ -99,9 +111,37 @@ public sealed class StubFeedServer : IAsyncLifetime
                 "application/rss+xml");
         });
 
+
+        // Redirect control endpoints: the loop always points at itself and the
+        // server-side hit count proves exactly how many requests the app's own
+        // redirect loop sent. The chain is the valid cleartext control case.
+        app.MapGet("/redirect-loop", () =>
+        {
+            Interlocked.Increment(ref _redirectLoopHitCount);
+            return Results.Redirect("/redirect-loop");
+        });
+
+        app.MapGet("/loop-stats", () => Results.Json(new { count = _redirectLoopHitCount }));
+
+        app.MapGet("/loop-stats/reset", () =>
+        {
+            Interlocked.Exchange(ref _redirectLoopHitCount, 0);
+            return Results.Ok();
+        });
+
+        app.MapGet("/redirect-chain", () => Results.Redirect("/redirect-chain-hop"));
+
+        app.MapGet("/redirect-chain-hop", () => Results.Redirect("/feeds/redirect-chain.xml"));
+
         // The article image the image-feed.xml fixture references: the 64x48
         // PNG from StubImageBase64 — sized >= 40 px so the E2E image assertion
         // in ArticleImageTests can verify a visibly rendered image.
+        app.MapGet("/images/remote-followup.png", () =>
+        {
+            Interlocked.Increment(ref _remoteFollowupImageHitCount);
+            return Results.Bytes(Convert.FromBase64String(StubImageBase64), "image/png");
+        });
+
         app.MapGet("/images/{name}.png", (string name) =>
             Results.Bytes(Convert.FromBase64String(StubImageBase64), "image/png"));
 
@@ -140,6 +180,22 @@ public sealed class StubFeedServer : IAsyncLifetime
             .Addresses;
         BaseUrl = addresses.Single(a => a.StartsWith("http://127.0.0.1:", StringComparison.Ordinal));
         _app = app;
+    }
+
+    /// <summary>
+    /// Resets the redirect loop counter for test isolation.
+    /// </summary>
+    public void ResetLoopStats()
+    {
+        Interlocked.Exchange(ref _redirectLoopHitCount, 0);
+    }
+
+    /// <summary>
+    /// Resets all article image hit counters for test isolation.
+    /// </summary>
+    public void ResetImageHitCounts()
+    {
+        Interlocked.Exchange(ref _remoteFollowupImageHitCount, 0);
     }
 
     /// <inheritdoc />

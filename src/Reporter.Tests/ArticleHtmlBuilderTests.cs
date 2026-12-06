@@ -43,6 +43,18 @@ public class ArticleHtmlBuilderTests
     }
 
     /// <summary>
+    /// Verifies that the content security policy permits only HTTPS, data and blob images.
+    /// </summary>
+    [Fact]
+    public void Build_Csp_AllowsOnlyHttpsDataBlobImages()
+    {
+        var html = ArticleHtmlBuilder.Build("<p>Article text</p>", [], 19);
+
+        Assert.Contains("img-src https: data: blob:", html);
+        Assert.DoesNotContain("img-src *", html);
+    }
+
+    /// <summary>
     /// Verifies that an empty tag list renders no tag block at all.
     /// </summary>
     [Fact]

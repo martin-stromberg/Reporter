@@ -30,6 +30,7 @@ public partial class FeedDetailViewModel : BaseViewModel
     private readonly IFeedSyncService _feedSyncService;
     private readonly ICategoryRepository _categoryRepository;
     private readonly IKeywordRepository _keywordRepository;
+    private readonly HttpsUpgradeUrlResolver _upgradeResolver;
     private readonly ILocalNotificationService? _localNotificationService;
     private readonly SemaphoreSlim _loadLock = new(1, 1);
 
@@ -44,6 +45,7 @@ public partial class FeedDetailViewModel : BaseViewModel
     private bool _isSyncing;
     private bool _showEditForm;
     private CancellationTokenSource? _searchDebounceSource;
+    private CancellationTokenSource? _editProbeCancellation;
     private string _editUrl = string.Empty;
     private bool _editNotificationsEnabled = true;
     private string _newFeedKeywordText = string.Empty;
@@ -59,6 +61,7 @@ public partial class FeedDetailViewModel : BaseViewModel
     /// <param name="categoryRepository">The category repository.</param>
     /// <param name="networkStatusService">The network connectivity status service.</param>
     /// <param name="keywordRepository">The keyword repository used for the feed-scoped keyword list.</param>
+    /// <param name="feedHttpsUpgradeService">The service used to probe HTTPS upgrades for explicit HTTP feed URLs.</param>
     /// <param name="localNotificationService">The platform notification service, used to detect whether notifications are supported at all.</param>
     public FeedDetailViewModel(
         IItemRepository itemRepository,
@@ -67,6 +70,7 @@ public partial class FeedDetailViewModel : BaseViewModel
         ICategoryRepository categoryRepository,
         INetworkStatusService networkStatusService,
         IKeywordRepository keywordRepository,
+        IFeedHttpsUpgradeService feedHttpsUpgradeService,
         ILocalNotificationService? localNotificationService = null)
     {
         _itemRepository = itemRepository;
@@ -74,6 +78,7 @@ public partial class FeedDetailViewModel : BaseViewModel
         _feedSyncService = feedSyncService;
         _categoryRepository = categoryRepository;
         _keywordRepository = keywordRepository;
+        _upgradeResolver = new HttpsUpgradeUrlResolver(feedHttpsUpgradeService);
         _localNotificationService = localNotificationService;
         InitConnectivity(networkStatusService);
         LoadMoreCommand = new AsyncRelayCommand(LoadMoreAsync, () => HasMore && !IsLoading);
@@ -143,6 +148,13 @@ public partial class FeedDetailViewModel : BaseViewModel
     /// Wired up by the page code-behind so the view model stays free of UI dependencies.
     /// </summary>
     public Func<Task>? NavigateBackAsync { get; set; }
+
+    /// <summary>
+    /// Gets or sets the callback that asks the user whether a positively probed
+    /// schema-swapped HTTPS URL should replace the original HTTP feed URL.
+    /// Wired up by the page code-behind so the view model stays free of UI dependencies.
+    /// </summary>
+    public Func<string, string, Task<bool>>? ConfirmHttpsUpgradeAsync { get; set; }
 
     /// <summary>
     /// Gets the articles of the current feed.
@@ -298,7 +310,15 @@ public partial class FeedDetailViewModel : BaseViewModel
     public string EditUrl
     {
         get => _editUrl;
-        set => SetProperty(ref _editUrl, value);
+        set
+        {
+            if (SetProperty(ref _editUrl, value))
+            {
+                // An edited URL supersedes any in-flight upgrade probe — its
+                // result must neither trigger the dialog nor be persisted.
+                CancelEditProbe();
+            }
+        }
     }
 
     /// <summary>
@@ -493,6 +513,7 @@ public partial class FeedDetailViewModel : BaseViewModel
         var kindText = feed.LastMessageKind switch
         {
             FeedSyncErrorKind.InsecureHttpBlocked => AppResources.FeedErrorKindInsecureHttpBlocked,
+            FeedSyncErrorKind.HttpsDowngradeBlocked => AppResources.FeedErrorKindHttpsDowngradeBlocked,
             FeedSyncErrorKind.HttpStatus => AppResources.FeedErrorKindHttpStatus,
             FeedSyncErrorKind.Network => AppResources.FeedErrorKindNetwork,
             FeedSyncErrorKind.Parse => AppResources.FeedErrorKindParse,
@@ -725,12 +746,59 @@ public partial class FeedDetailViewModel : BaseViewModel
             return;
         }
 
+        // The cancellation source covers the whole save operation, not just
+        // the network probe: repository methods do not accept a token, so the
+        // token is re-checked after every asynchronous step and before every
+        // write or visible state change.
+        var enteredUrl = url;
+        var cancellation = new CancellationTokenSource();
+        CancelEditProbe();
+        _editProbeCancellation = cancellation;
+
+        // The probe is bound to an actual address change: saving an unchanged
+        // URL (e.g. after editing only the notifications or keywords) neither
+        // probes nor asks again — the upgrade stays reachable by editing the
+        // address.
+        if (!string.Equals(url, feed.Url, StringComparison.Ordinal))
+        {
+            try
+            {
+                url = await _upgradeResolver.ResolveConfirmedUrlAsync(url, IsOnline, ConfirmHttpsUpgradeAsync, cancellation.Token);
+            }
+            catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
+            {
+                return;
+            }
+
+            if (IsEditSaveAbandoned(cancellation, enteredUrl))
+            {
+                // The sheet was closed or the URL edited while the probe or
+                // the confirmation was in flight — nothing persists.
+                return;
+            }
+        }
+
         try
         {
+            if (IsEditSaveAbandoned(cancellation, enteredUrl))
+            {
+                return;
+            }
+
             var existing = await _feedRepository.GetByUrlAsync(url);
+            if (IsEditSaveAbandoned(cancellation, enteredUrl))
+            {
+                return;
+            }
+
             if (existing is not null && existing.Id != feed.Id)
             {
                 ErrorMessage = AppResources.ErrorFeedDuplicate;
+                return;
+            }
+
+            if (IsEditSaveAbandoned(cancellation, enteredUrl))
+            {
                 return;
             }
 
@@ -740,9 +808,22 @@ public partial class FeedDetailViewModel : BaseViewModel
                 title: feed.Title,
                 categoryId: feed.CategoryId,
                 notificationsEnabled: EditNotificationsEnabled));
+
+            if (IsEditSaveAbandoned(cancellation, enteredUrl))
+            {
+                // The non-cancellable repository write may already have
+                // completed, but an abandoned save must not close the sheet,
+                // report errors or reload/write further state afterwards.
+                return;
+            }
         }
         catch (Exception ex)
         {
+            if (IsEditSaveAbandoned(cancellation, enteredUrl))
+            {
+                return;
+            }
+
             Debug.WriteLine($"SaveEditAsync failed: {ex}");
             ErrorMessage = AppResources.ErrorActionFailed;
             return;
@@ -752,8 +833,41 @@ public partial class FeedDetailViewModel : BaseViewModel
         await ReloadFeedAsync();
     }
 
+    // A save is abandoned when its cancellation source was triggered or when
+    // the user visibly changed the context afterwards. Editing the URL also
+    // triggers the source; the explicit staleness comparison additionally
+    // protects steps that completed before that cancellation was observed.
+    private bool IsEditSaveAbandoned(CancellationTokenSource cancellation, string enteredUrl)
+    {
+        return cancellation.IsCancellationRequested ||
+            !ShowEditForm ||
+            !string.Equals(EditUrl.Trim(), enteredUrl, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// Cancels any in-flight HTTPS-upgrade probe of the edit flow when the page
+    /// is left. This prevents a late confirmation dialog or persistence for an
+    /// abandoned flow on an invisible page.
+    /// </summary>
+    public void CancelPendingEditProbe()
+    {
+        CancelEditProbe();
+    }
+
+    // Cancels and disposes the upgrade probe token of the edit flow when the
+    // sheet is closed or the URL edited. Cancellation runs before disposal so
+    // the abandoned probe cannot fault on a disposed source.
+    private void CancelEditProbe()
+    {
+        var source = _editProbeCancellation;
+        _editProbeCancellation = null;
+        source?.Cancel();
+        source?.Dispose();
+    }
+
     private void ResetEditForm()
     {
+        CancelEditProbe();
         ShowEditForm = false;
         EditUrl = string.Empty;
         EditNotificationsEnabled = true;
