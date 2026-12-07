@@ -78,6 +78,32 @@ public class FeedSyncErrorKindTests
     }
 
     /// <summary>
+    /// Verifies that a refused HTTPS downgrade maps to <see cref="FeedSyncErrorKind.HttpsDowngradeBlocked"/>.
+    /// </summary>
+    [Fact]
+    public void Classify_SecureTransportDowngrade_ReturnsHttpsDowngradeBlocked()
+    {
+        var result = FeedSyncErrorKind.Classify(
+            new SecureTransportException(SecureTransportReason.Downgrade, "downgrade"),
+            "https://example.com/feed");
+
+        Assert.Equal(FeedSyncErrorKind.HttpsDowngradeBlocked, result);
+    }
+
+    /// <summary>
+    /// Verifies that redirect overflow remains a generic network failure.
+    /// </summary>
+    [Fact]
+    public void Classify_RedirectOverflow_ReturnsNetwork()
+    {
+        var result = FeedSyncErrorKind.Classify(
+            new SecureTransportException(SecureTransportReason.RedirectOverflow, "overflow"),
+            "https://example.com/feed");
+
+        Assert.Equal(FeedSyncErrorKind.Network, result);
+    }
+
+    /// <summary>
     /// Verifies that any other exception maps to <see cref="FeedSyncErrorKind.Unknown"/>.
     /// </summary>
     [Fact]

@@ -596,6 +596,18 @@
   <data name="FeedErrorKindInsecureHttpBlocked" xml:space="preserve">
     <value>The feed address uses unencrypted HTTP — the insecure connection was blocked or the server refused plaintext. Update the feed to HTTPS if possible.</value>
   </data>
+  <data name="FeedErrorKindHttpsDowngradeBlocked" xml:space="preserve">
+    <value>The server redirected from an encrypted connection (HTTPS) back to an unencrypted one (HTTP). The app blocked this insecure redirect. Check in the feed settings whether the feed address starts with "https://" and correct it if needed. If the error persists, contact the feed provider.</value>
+  </data>
+  <data name="FeedTransportInsecureLabel" xml:space="preserve">
+    <value>Unencrypted (HTTP)</value>
+  </data>
+  <data name="FeedHttpsUpgradePromptTitle" xml:space="preserve">
+    <value>Use HTTPS?</value>
+  </data>
+  <data name="FeedHttpsUpgradePromptMessage" xml:space="preserve">
+    <value>The same feed address is available encrypted at {0}. Use the secure address?</value>
+  </data>
   <data name="FeedErrorKindHttpStatus" xml:space="preserve">
     <value>The feed server reported an HTTP error.</value>
   </data>

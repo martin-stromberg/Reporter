@@ -197,19 +197,20 @@ public class ArticleHtmlSanitizerTests
     }
 
     /// <summary>
-    /// Verifies that a supplied local image is ignored in online mode so remote
-    /// images stay untouched.
+    /// Verifies that a supplied local image replaces the first image in online
+    /// mode while subsequent remote images stay untouched.
     /// </summary>
     [Fact]
-    public void Sanitize_Online_WithLocalImage_KeepsRemoteImages()
+    public void Sanitize_Online_SubstitutesLocalFirstImage()
     {
         var image = new Reporter.Core.Models.ItemImage([1], "image/png", null);
-        var html = "<p><img src=\"https://example.com/a.png\" /></p>";
+        var html = "<p><img src=\"https://example.com/a.png\" /><img src=\"https://example.com/b.png\" /></p>";
 
         var result = ArticleHtmlSanitizer.Sanitize(html, forOffline: false, localImage: image);
 
-        Assert.Contains("src=\"https://example.com/a.png\"", result);
-        Assert.DoesNotContain("data:image", result);
+        Assert.DoesNotContain("https://example.com/a.png", result);
+        Assert.Contains("data:image/png;base64,AQ==", result);
+        Assert.Contains("src=\"https://example.com/b.png\"", result);
     }
 
     /// <summary>

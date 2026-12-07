@@ -284,7 +284,11 @@ public static class UiRetry
         string title,
         TimeSpan? timeout = null)
     {
-        return TryFindElementByName(root, title, ControlType.Group, timeout)
+        return TryFindElement(
+            root,
+            cf => cf.ByName(title).And(
+                cf.ByControlType(ControlType.Group).Or(cf.ByControlType(ControlType.Pane))),
+            timeout)
             ?? WaitForElementByName(root, title);
     }
 

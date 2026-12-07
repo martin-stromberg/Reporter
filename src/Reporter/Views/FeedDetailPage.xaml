@@ -46,7 +46,7 @@
                 </Grid>
 
                 <Grid Grid.Column="1"
-                      RowDefinitions="Auto,Auto,Auto"
+                      RowDefinitions="Auto,Auto,Auto,Auto"
                       ColumnDefinitions="Auto,*"
                       RowSpacing="6"
                       ColumnSpacing="12">
@@ -56,34 +56,10 @@
                           WidthRequest="40"
                           HeightRequest="40"
                           VerticalOptions="Center">
-                        <Image Source="{Binding Feed.FaviconUrl}"
-                               Aspect="AspectFit"
-                               WidthRequest="40"
-                               HeightRequest="40"
-                               IsVisible="False">
-                            <Image.Triggers>
-                                <MultiTrigger TargetType="Image">
-                                    <MultiTrigger.Conditions>
-                                        <BindingCondition Binding="{Binding Feed.FaviconUrl, Converter={StaticResource StringNotEmptyToBoolConverter}}" Value="True"/>
-                                        <BindingCondition Binding="{Binding IsOnline}" Value="True"/>
-                                    </MultiTrigger.Conditions>
-                                    <Setter Property="IsVisible" Value="True"/>
-                                </MultiTrigger>
-                            </Image.Triggers>
-                        </Image>
                         <Border StrokeShape="RoundRectangle 20"
                                 WidthRequest="40"
                                 HeightRequest="40"
-                                Background="{AppThemeBinding Light={StaticResource LightSurfaceContainer}, Dark={StaticResource DarkSurfaceContainer}}"
-                                IsVisible="False">
-                            <Border.Triggers>
-                                <DataTrigger TargetType="Border" Binding="{Binding Feed.FaviconUrl, Converter={StaticResource StringNotEmptyToBoolConverter}}" Value="False">
-                                    <Setter Property="IsVisible" Value="True"/>
-                                </DataTrigger>
-                                <DataTrigger TargetType="Border" Binding="{Binding IsOnline}" Value="False">
-                                    <Setter Property="IsVisible" Value="True"/>
-                                </DataTrigger>
-                            </Border.Triggers>
+                                Background="{AppThemeBinding Light={StaticResource LightSurfaceContainer}, Dark={StaticResource DarkSurfaceContainer}}">
                             <Label Text="{Binding Feed.FeedInitial}"
                                    FontSize="16"
                                    FontAttributes="Bold"
@@ -166,6 +142,29 @@
                                     </DataTrigger>
                                 </Label.Triggers>
                             </Label>
+                        </HorizontalStackLayout>
+                    </Border>
+
+                    <Border Grid.Row="3"
+                            Grid.ColumnSpan="2"
+                            Padding="8,2"
+                            StrokeShape="RoundRectangle 9999"
+                            Stroke="Transparent"
+                            HorizontalOptions="Start"
+                            InputTransparent="True"
+                            IsVisible="{Binding Feed.IsInsecureTransport}"
+                            Background="{AppThemeBinding Light={StaticResource LightStatusWarningTint}, Dark={StaticResource DarkStatusWarningTint}}">
+                        <HorizontalStackLayout Spacing="6"
+                                               VerticalOptions="Center">
+                            <BoxView WidthRequest="6"
+                                     HeightRequest="6"
+                                     CornerRadius="3"
+                                     VerticalOptions="Center"
+                                     Color="{AppThemeBinding Light={StaticResource LightStatusWarning}, Dark={StaticResource DarkStatusWarning}}"/>
+                            <Label Text="{x:Static strings:AppResources.FeedTransportInsecureLabel}"
+                                   Style="{StaticResource LabelMetaStyle}"
+                                   TextColor="{AppThemeBinding Light={StaticResource LightStatusWarningText}, Dark={StaticResource DarkStatusWarningText}}"
+                                   VerticalOptions="Center"/>
                         </HorizontalStackLayout>
                     </Border>
                 </Grid>

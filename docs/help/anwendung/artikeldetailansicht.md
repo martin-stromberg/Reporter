@@ -4,7 +4,7 @@
 
 # Artikeldetailansicht
 
-Tippe auf einen Artikel in der Liste (z. B. unter **Ungelesen** oder **Später**), um die Detailansicht zu öffnen. Hier wird der gespeicherte Volltext im Lesefenster angezeigt, zusammen mit Titel, Feed-Name (mit dem Favicon des Feeds, sofern bekannt), Veröffentlichungsdatum und geschätzter Lesezeit — bei sehr kurzen Artikeln von höchstens einer Minute Lesezeit entfällt die Lesezeit-Angabe.
+Tippe auf einen Artikel in der Liste (z. B. unter **Ungelesen** oder **Später**), um die Detailansicht zu öffnen. Hier wird der gespeicherte Volltext im Lesefenster angezeigt, zusammen mit Titel, Feed-Name, Veröffentlichungsdatum und geschätzter Lesezeit — bei sehr kurzen Artikeln von höchstens einer Minute Lesezeit entfällt die Lesezeit-Angabe.
 
 ## Bedienelemente
 
@@ -35,6 +35,12 @@ Der gespeicherte Artikeltext bleibt ohne Internetverbindung vollständig lesbar:
 - Kehrt die Verbindung zurück, werden Links und Bilder automatisch wiederhergestellt, ohne dass der Artikel erneut geöffnet werden muss.
 
 Details siehe [Offline lesen](offline.md).
+
+## Bilder und Transportsicherheit
+
+- **Erstbild:** Das beim Abruf lokal gespeicherte erste Artikelbild wird als eingebettete lokale Kopie angezeigt — online wie offline. Ist im Artikeltext kein Bild enthalten, erscheint es als Bild oberhalb des Textes.
+- **Feed-Symbol und Kartenbilder:** Native Listen und Kopfzeilen laden entfernte Bild- oder Favicon-Adressen grundsätzlich nicht nach — auch nicht per HTTPS. Artikelkarten zeigen nur die bereits beim Abruf lokal gespeicherte Bildkopie; ohne lokale Kopie erscheint der Anfangsbuchstabe beziehungsweise kein Bild.
+- **Klartext-Nachladebilder blockiert:** Nachladebilder im Artikeltext, die nur unverschlüsselt (`http://`) erreichbar wären, lädt die Ansicht aus Sicherheitsgründen nicht nach — die Schutzrichtlinie des Artikelinhalts (Content-Security-Policy) erlaubt im Artikel-WebView nur verschlüsselte (`https://`), lokal eingebettete (`data:`) und Blob-Bilder. Solche Bilder erscheinen weder online noch offline; der restliche Artikeltext bleibt unverändert lesbar.
 
 ## Dark Mode
 

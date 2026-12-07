@@ -35,7 +35,7 @@ public static class ArticleHtmlBuilder
 <head>
 <meta name='viewport' content='width=device-width, initial-scale=1'>
 <meta name='color-scheme' content='light dark'>
-<meta http-equiv='Content-Security-Policy' content=""default-src 'none'; style-src 'unsafe-inline'; img-src * data: blob:; font-src 'none'; script-src 'none';"" >
+<meta http-equiv='Content-Security-Policy' content=""default-src 'none'; style-src 'unsafe-inline'; img-src https: data: blob:; font-src 'none'; script-src 'none';"" >
 <style>
 :root {{ color-scheme: light dark; }}
 body {{
