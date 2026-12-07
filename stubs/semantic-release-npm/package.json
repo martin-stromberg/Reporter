@@ -1,0 +1,10 @@
+{
+  "name": "@semantic-release/npm",
+  "version": "14.0.0-beta.2",
+  "description": "Repository-internal fail-fast shim replacing the upstream @semantic-release/npm plugin. This is NOT the upstream package and implements no npm publishing functionality. See docs/help/release-management/ablauf-technisch.md.",
+  "license": "PolyForm-Noncommercial-1.0.0",
+  "private": true,
+  "type": "module",
+  "main": "index.js",
+  "exports": "./index.js"
+}

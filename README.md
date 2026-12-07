@@ -82,7 +82,7 @@ In der CI läuft `Reporter.Tests` zweigeteilt: Die deterministische Lane (`build
 
 ## CI/CD
 
-GitHub-Actions-Pipeline nach dem Branch-Modell `staging` → `main`: PR-Gates (`static checks`, `build & test`), RC-Pre-Releases auf `staging`, automatischer Promotion-PR und stabile Releases mit Plattform-Artefakten auf `main` — Details siehe [Release-Management](docs/help/release-management/index.md). Die Supply Chain ist gehärtet: Externe Actions sind auf Commit-SHAs gepinnt, das Security-Gate prüft NuGet- und npm-Abhängigkeiten, und Dependabot erzeugt wöchentlich Update-PRs gegen `staging`. Zusätzlich veröffentlicht der Workflow `deploy-pages.yml` den Ordner `website/` bei Änderungen auf `main` als GitHub-Pages-Site unter `https://martin-stromberg.github.io/Reporter/` — Details siehe [Website](docs/help/website/index.md).
+GitHub-Actions-Pipeline nach dem Branch-Modell `staging` → `main`: PR-Gates (`static checks`, `release toolchain`, `build & test`), RC-Pre-Releases auf `staging`, automatischer Promotion-PR und stabile Releases mit Plattform-Artefakten auf `main` — Details siehe [Release-Management](docs/help/release-management/index.md). Die Supply Chain ist gehärtet: Externe Actions sind auf Commit-SHAs gepinnt, das Security-Gate prüft NuGet- und npm-Abhängigkeiten, und Dependabot erzeugt wöchentlich Update-PRs gegen `staging`. Zusätzlich veröffentlicht der Workflow `deploy-pages.yml` den Ordner `website/` bei Änderungen auf `main` als GitHub-Pages-Site unter `https://martin-stromberg.github.io/Reporter/` — Details siehe [Website](docs/help/website/index.md).
 
 ## Changelog
 

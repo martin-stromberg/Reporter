@@ -8,7 +8,7 @@
 
 - GitHub-Repository mit den Branches `main` (Standardbranch) und `staging`.
 - Die Workflow-Dateien liegen im Repository; `workflow_run`- und `push → main`-Trigger wirken erst, sobald sie einmalig auf dem Standardbranch `main` angekommen sind (Cold-Start, siehe unten).
-- `npm ci`-fähige `package.json`/`package-lock.json` mit der gepinnten `semantic-release`-Toolchain (semantic-release `25.0.9`, `@semantic-release/commit-analyzer` `13.0.1`, `@semantic-release/release-notes-generator` `14.1.1`, `@semantic-release/github` `12.0.9`, `conventional-changelog-conventionalcommits` `9.3.1`).
+- `npm ci`-fähige `package.json`/`package-lock.json` mit der gepinnten `semantic-release`-Toolchain (semantic-release `26.0.1`, `@semantic-release/commit-analyzer` `13.0.1`, `@semantic-release/release-notes-generator` `14.1.1`, `@semantic-release/github` `12.0.9`, `conventional-changelog-conventionalcommits` `9.3.1`). Das upstream Paket `@semantic-release/npm` ist im Repository-Graph bewusst durch das Fail-fast-Shim `stubs/semantic-release-npm/` ersetzt (`file:`-devDependency plus `overrides`-Eintrag) — Hintergrund und Begründung siehe [Technischer Ablauf](ablauf-technisch.md); weder Shim noch Override dürfen entfernt oder verändert werden, ohne die dort beschriebenen Zulässigkeitsbedingungen zu prüfen.
 - .NET SDK `11.0.x` inkl. MAUI-Workloads auf den Runnern (`dotnet workload restore Reporter.sln`); das GitHub-Image `xcode-27` nur für `package-ios` — es ist das einzige Image mit Xcode 27.x, das die gepinnte `Microsoft.iOS.Sdk`-Version (`27.2.11039` → exakt Xcode 27.2) benötigt; die Action wählt `/Applications/Xcode_27.2.app` per `DEVELOPER_DIR` (Input `xcode-path`).
 - Commits im Conventional-Commits-Format — nur `fix:`/`feat:`/`BREAKING CHANGE` usw. erzeugen neue Versionen.
 
@@ -95,7 +95,7 @@ Die Pipeline liest zusätzlich die GitHub-Standardvariablen `GITHUB_TOKEN`, `GIT
 
 ## Überprüfung
 
-1. `npm test` lokal: 36 `node:test`-Tests für `resolve-release-version.mjs`, `release-assets.mjs`, `create-update-manifest.mjs` müssen grün sein.
+1. `npm test` lokal: die `node:test`-Suite (aktuell 55 Tests) für `resolve-release-version.mjs`, `release-assets.mjs`, `create-update-manifest.mjs` und die Toolchain-Invarianten in `release-toolchain.test.mjs` muss grün sein. Ergänzend nach einem frischen `npm ci` den realen Installationszustand mit `node scripts/verify-release-toolchain-install.mjs` prüfen — beides läuft CI-erzwungen im Job `release toolchain` der PR- und Staging-CI.
 2. `.\scripts\Run-StaticChecks.ps1` lokal: Format, Security-Scan und Static-Analysis-Build ohne Befund.
 3. Rollout-Verifikation: Push auf `staging` → Workflow `Pre-Release` grün → GitHub-Pre-Release `vX.Y.Z-rc.N` mit `release-win-x64.zip`, `release-android.apk`, `update.json` sichtbar → Draft-PR `staging` → `main` mit Label `automated-promotion` geöffnet.
 4. Nach Merge: Workflow `Release` grün → stabiles Release `vX.Y.Z` → Backmerge-PR `main` → `staging` mit Label `automated-backmerge` geöffnet (per „Create a merge commit" mergen).

@@ -119,9 +119,27 @@
 
 **Verhalten:**
 - Bei Befund oberhalb der jeweiligen Schwelle → `::error::` + `exit 1` im Job `static checks` bzw. `security-scan`; das Report-Artefakt (`vulnerable-packages.txt` + `npm-audit.txt`) wird trotzdem hochgeladen (`if: always()`).
-- Die Schwelle `high` ist bewusst so gewählt: vorhandene moderate Advisories der Toolchain wären nur per Breaking-Downgrade behebbar und würden das Gate ab Tag 1 dauerrot machen — sie bleiben sichtbar, ohne die Pipeline zu blockieren.
+- Die Schwelle `high` ist bewusst so gewählt: moderate Advisories der Toolchain wären häufig nur per Breaking-Dependency-Sprung behebbar und würden das Gate sonst dauerrot machen — sie bleiben im Report sichtbar, ohne die Pipeline zu blockieren. Seit der Shim-Substitution der `@semantic-release/npm`-Kette (Issue #228, siehe nächster Abschnitt) läuft das Audit aktuell ohne jeden Befund; die Schwellenregel bleibt als Verhalten für künftige Befunde bestehen.
 
 **Umsetzung:** `.github/actions/security-scan/action.yml` (Steps `Scan for vulnerable packages`, `Audit npm toolchain`, `Upload report`); lokale Spiegelung mit identischer Befehlszeile in `Invoke-SecurityScan` (`scripts/Run-StaticChecks.ps1`).
+
+## Paketidentitäts-Substitution der verwundbaren npm-Kette
+
+**Beschreibung:** Die verwundbare transitive Kette `semantic-release` → `@semantic-release/npm` → `npm` → gebündeltes `tar`/`glob`/`minimatch` wird nicht durch ein Update behoben (upstream nicht verfügbar), sondern durch ein repositoryeigenes Fail-fast-Shim unter `stubs/semantic-release-npm/` aus dem installierten Graphen entfernt. Das Shim trägt bewusst denselben Paketnamen und dieselbe Version wie das upstream Paket — eine Paketidentitäts-Substitution, kein funktionskompatibler Ersatz.
+
+**Bedingungen:**
+- Die transitive Dependency wird über die Root-devDependency `"@semantic-release/npm": "file:stubs/semantic-release-npm"` und den Override `"@semantic-release/npm": "$@semantic-release/npm"` in `package.json` auf das Shim umgeleitet; beide Einträge müssen konsistent bleiben.
+- Keine Pluginliste in `release.config.js` darf `@semantic-release/npm` referenzieren — das Plugin wird nicht geladen, und das Shim würde jeden Aufruf mit einem beschreibenden Fehler abbrechen (Fail-fast).
+- Das Shim-Manifest bleibt `private: true` und trägt die Lizenz `PolyForm-Noncommercial-1.0.0`; eine Publikation des Namens in eine Registry ist untersagt.
+- `npm audit fix --force` und Downgrades von `semantic-release` auf Version 21.x sind als „Behebung" untersagt — sie brechen die Release-Automatisierung.
+
+**Verhalten:**
+- `scripts/release-toolchain.test.mjs` (in `npm test`, CI-erzwungen im Job `release-toolchain`) prüft die Invarianten: Pluginlisten ohne npm-Plugin, konsistente Override-/`file:`-Konfiguration, Lockfile ohne `node_modules/npm` und ohne `inBundle`-Einträge der verwundbaren Pakete, Shim-Link auf `stubs/semantic-release-npm`.
+- `scripts/verify-release-toolchain-install.mjs` prüft nach `npm ci` den realen Installationszustand (Shim installiert, npm-Bundle-Pfade fehlen, `npm ls --all` ohne `ELSPROBLEMS`/`invalid`).
+- Kehrt die Kette durch ein Dependency-Update unbemerkt zurück, schlägt der `release-toolchain`-Job fehl — das ist das gewünschte sichtbare Verhalten.
+- Bei jedem `semantic-release`-Update ist zu prüfen, ob upstream die npm-Abhängigkeit entfernt oder entschärft hat; falls ja, sind Shim, Override und `file:`-devDependency zu entfernen.
+
+**Umsetzung:** `stubs/semantic-release-npm/`, `package.json` (`overrides`), `scripts/release-toolchain.test.mjs`, `scripts/verify-release-toolchain-install.mjs`, Job `release-toolchain` in `pr-staging-ci.yml`/`staging-ci.yml`; Hintergrund und verworfene Alternativen in [Technischer Ablauf](ablauf-technisch.md).
 
 ## SHA-Pinning externer Action-Referenzen
 
