@@ -26,7 +26,10 @@
 | `scripts/release-assets.mjs` | Node-Skript | Baut die konditionale Asset-Liste und emittiert `RELEASE_ASSETS`/`RELEASE_ASSET_PATHS`/`RELEASE_ASSET_FILES` |
 | `scripts/create-update-manifest.mjs` | Node-Skript | Erzeugt `update.json` inkl. `sha256`/`sizeBytes`/`assetUrl` pro Asset |
 | `release.config.js` | semantic-release-Konfiguration | `branches: ["main"]`, `tagFormat: "v${version}"`, Plugin-Umschaltung via `RESOLVE_DRY_RUN` |
-| `package.json` / `package-lock.json` | npm-Manifest | Gepinnte `semantic-release`-Toolchain (25.x) und `npm test` für `scripts/*.test.mjs` |
+| `package.json` / `package-lock.json` | npm-Manifest | Gepinnte `semantic-release`-Toolchain (26.x) inkl. Shim-Override für `@semantic-release/npm` und `npm test` für `scripts/*.test.mjs` |
+| `stubs/semantic-release-npm/` | Repository-internes npm-Paket | Fail-fast-Shim, das das upstream Paket `@semantic-release/npm` im installierten Graphen substituiert (Paketidentitäts-Substitution; entfernt die verwundbare `npm`/`tar`/`glob`/`minimatch`-Kette) |
+| `scripts/release-toolchain.test.mjs` | Node-Tests | CI-erzwungene Toolchain-Invarianten: keine Pluginliste referenziert `@semantic-release/npm`, Override/`file:`-devDependency konsistent, Lockfile ohne npm-Bundle-Kette |
+| `scripts/verify-release-toolchain-install.mjs` | Node-Skript | Verifiziert nach `npm ci` den real installierten Graphen (Shim-Link, fehlende npm-Bundle-Pfade, sauberes `npm ls --all`); läuft im Job `release toolchain` der PR- und Staging-CI |
 | `src/Reporter/Reporter.csproj` | MSBuild-Projekt | `TargetFrameworks` konditional über `IncludeIosTarget` (Default `true` auf Windows) und `IncludeAndroidTarget` (Default `false`) |
 
 ## Abhängigkeiten
@@ -51,7 +54,7 @@
 graph TD
     subgraph Staging-Pfad
         S1[staging-ci.yml] --> S2[detect-backmerge]
-        S2 --> S3[static checks / build & test]
+        S2 --> S3[static checks / build & test / release toolchain]
         S3 --> S4[version: semantic-release Dry-Run]
         S4 --> S5[package-windows / package-android / package-ios]
         S5 --> S6[prerelease: release-assets.mjs + create-update-manifest.mjs]
