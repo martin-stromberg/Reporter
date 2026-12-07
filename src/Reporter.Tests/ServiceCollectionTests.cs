@@ -61,6 +61,26 @@ public class ServiceCollectionTests
     }
 
     /// <summary>
+    /// Verifies that the HTTPS upgrade service resolves through the shared explicit transport pipeline.
+    /// </summary>
+    [Fact]
+    public void AddReporterServices_ResolvesFeedHttpsUpgradeService()
+    {
+        var services = new ServiceCollection();
+        services.AddSingleton<HttpClient>(_ => new HttpClient(
+            new FeedTransportHandler(new HttpClientHandler { AllowAutoRedirect = false }))
+        {
+            Timeout = TimeSpan.FromSeconds(30),
+        })
+            .AddSingleton<IFeedHttpsUpgradeService, FeedHttpsUpgradeService>();
+
+        var provider = services.BuildServiceProvider();
+
+        Assert.NotNull(provider.GetRequiredService<IFeedHttpsUpgradeService>());
+        Assert.NotNull(provider.GetRequiredService<HttpClient>());
+    }
+
+    /// <summary>
     /// Verifies that the feed sync service can be resolved with its full constructor
     /// dependency set, mirroring the <c>MauiProgram</c> registration.
     /// </summary>

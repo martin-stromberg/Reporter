@@ -19,6 +19,8 @@ public partial class FeedsViewModel : BaseViewModel
     private readonly ICategoryRepository _categoryRepository;
     private readonly IFeedSyncService _feedSyncService;
     private readonly IFeedIconService _feedIconService;
+    private readonly HttpsUpgradeUrlResolver _upgradeResolver;
+    private CancellationTokenSource? _addFlowCancellation;
 
     private string _newUrl = string.Empty;
     private string _errorMessage = string.Empty;
@@ -36,6 +38,7 @@ public partial class FeedsViewModel : BaseViewModel
     /// <param name="feedSyncService">The feed synchronization service.</param>
     /// <param name="feedSearchService">The feed search service.</param>
     /// <param name="feedIconService">The service used to discover the favicon of a feed's website.</param>
+    /// <param name="feedHttpsUpgradeService">The service used to probe HTTPS upgrades for explicit HTTP feed URLs.</param>
     /// <param name="networkStatusService">The network connectivity status service.</param>
     public FeedsViewModel(
         IFeedRepository feedRepository,
@@ -43,6 +46,7 @@ public partial class FeedsViewModel : BaseViewModel
         IFeedSyncService feedSyncService,
         IFeedSearchService feedSearchService,
         IFeedIconService feedIconService,
+        IFeedHttpsUpgradeService feedHttpsUpgradeService,
         INetworkStatusService networkStatusService)
     {
         _feedRepository = feedRepository;
@@ -50,6 +54,7 @@ public partial class FeedsViewModel : BaseViewModel
         _feedSyncService = feedSyncService;
         _feedSearchService = feedSearchService;
         _feedIconService = feedIconService;
+        _upgradeResolver = new HttpsUpgradeUrlResolver(feedHttpsUpgradeService);
         TrackConnectivity(networkStatusService);
         LoadCommand = new AsyncRelayCommand(LoadCommandAsync);
         RefreshAllCommand = new AsyncRelayCommand(RefreshAllAsync, () => !IsSyncing);
@@ -91,6 +96,9 @@ public partial class FeedsViewModel : BaseViewModel
         {
             if (SetProperty(ref _newUrl, value))
             {
+                // An edited input supersedes any in-flight add probe — its
+                // result must neither trigger the upgrade dialog nor persist.
+                CancelAddFlowProbe();
                 SearchResults.Clear();
                 ShowSearchResults = false;
                 SearchErrorMessage = string.Empty;
@@ -208,10 +216,32 @@ public partial class FeedsViewModel : BaseViewModel
 
     private void ResetForm()
     {
+        CancelAddFlowProbe();
         NewUrl = string.Empty;
         ShowAddForm = false;
         ErrorMessage = string.Empty;
         SearchErrorMessage = string.Empty;
+    }
+
+    /// <summary>
+    /// Cancels any in-flight HTTPS-upgrade probe of the add flow when the page
+    /// is left. This prevents a late confirmation dialog or persistence for an
+    /// abandoned flow on an invisible page.
+    /// </summary>
+    public void CancelPendingAddFlowProbe()
+    {
+        CancelAddFlowProbe();
+    }
+
+    // Cancels and disposes the probe token of the add flow when the sheet or
+    // the results view is closed or the input is edited. Cancellation runs
+    // before disposal so the abandoned probe cannot fault on a disposed source.
+    private void CancelAddFlowProbe()
+    {
+        var source = _addFlowCancellation;
+        _addFlowCancellation = null;
+        source?.Cancel();
+        source?.Dispose();
     }
 
     private async Task RefreshAllAsync()

@@ -12,8 +12,8 @@
 
 namespace Reporter.Core.Resources.Strings {
     using System;
-    
-    
+
+
     /// <summary>
     ///   Eine stark typisierte Ressourcenklasse zum Suchen von lokalisierten Zeichenfolgen usw.
     /// </summary>
@@ -25,15 +25,15 @@ namespace Reporter.Core.Resources.Strings {
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
     [global::System.Runtime.CompilerServices.CompilerGeneratedAttribute()]
     public class AppResources {
-        
+
         private static global::System.Resources.ResourceManager resourceMan;
-        
+
         private static global::System.Globalization.CultureInfo resourceCulture;
-        
+
         [global::System.Diagnostics.CodeAnalysis.SuppressMessageAttribute("Microsoft.Performance", "CA1811:AvoidUncalledPrivateCode")]
         internal AppResources() {
         }
-        
+
         /// <summary>
         ///   Gibt die zwischengespeicherte ResourceManager-Instanz zurück, die von dieser Klasse verwendet wird.
         /// </summary>
@@ -47,7 +47,7 @@ namespace Reporter.Core.Resources.Strings {
                 return resourceMan;
             }
         }
-        
+
         /// <summary>
         ///   Überschreibt die CurrentUICulture-Eigenschaft des aktuellen Threads für alle
         ///   Ressourcenzuordnungen, die diese stark typisierte Ressourcenklasse verwenden.
@@ -61,7 +61,7 @@ namespace Reporter.Core.Resources.Strings {
                 resourceCulture = value;
             }
         }
-        
+
         /// <summary>
         ///   Sucht eine lokalisierte Zeichenfolge, die Category actions ähnelt.
         /// </summary>
@@ -70,7 +70,7 @@ namespace Reporter.Core.Resources.Strings {
                 return ResourceManager.GetString("ActionSheetTitleCategory", resourceCulture);
             }
         }
-        
+
         /// <summary>
         ///   Sucht eine lokalisierte Zeichenfolge, die Feed actions ähnelt.
         /// </summary>
@@ -79,7 +79,7 @@ namespace Reporter.Core.Resources.Strings {
                 return ResourceManager.GetString("ActionSheetTitleFeed", resourceCulture);
             }
         }
-        
+
         /// <summary>
         ///   Sucht eine lokalisierte Zeichenfolge, die Cancel ähnelt.
         /// </summary>
@@ -88,7 +88,7 @@ namespace Reporter.Core.Resources.Strings {
                 return ResourceManager.GetString("ButtonCancel", resourceCulture);
             }
         }
-        
+
         /// <summary>
         ///   Sucht eine lokalisierte Zeichenfolge, die Delete ähnelt.
         /// </summary>
@@ -115,7 +115,7 @@ namespace Reporter.Core.Resources.Strings {
                 return ResourceManager.GetString("ButtonEdit", resourceCulture);
             }
         }
-        
+
         /// <summary>
         ///   Sucht eine lokalisierte Zeichenfolge, die No ähnelt.
         /// </summary>
@@ -124,7 +124,7 @@ namespace Reporter.Core.Resources.Strings {
                 return ResourceManager.GetString("ButtonNo", resourceCulture);
             }
         }
-        
+
         /// <summary>
         ///   Sucht eine lokalisierte Zeichenfolge, die Refresh ähnelt.
         /// </summary>
@@ -133,7 +133,7 @@ namespace Reporter.Core.Resources.Strings {
                 return ResourceManager.GetString("ButtonRefresh", resourceCulture);
             }
         }
-        
+
         /// <summary>
         ///   Sucht eine lokalisierte Zeichenfolge, die Refresh all ähnelt.
         /// </summary>
@@ -142,7 +142,7 @@ namespace Reporter.Core.Resources.Strings {
                 return ResourceManager.GetString("ButtonRefreshAll", resourceCulture);
             }
         }
-        
+
         /// <summary>
         ///   Sucht eine lokalisierte Zeichenfolge, die Save ähnelt.
         /// </summary>
@@ -151,7 +151,7 @@ namespace Reporter.Core.Resources.Strings {
                 return ResourceManager.GetString("ButtonSave", resourceCulture);
             }
         }
-        
+
         /// <summary>
         ///   Sucht eine lokalisierte Zeichenfolge, die Yes ähnelt.
         /// </summary>
@@ -160,7 +160,7 @@ namespace Reporter.Core.Resources.Strings {
                 return ResourceManager.GetString("ButtonYes", resourceCulture);
             }
         }
-        
+
         /// <summary>
         ///   Sucht eine lokalisierte Zeichenfolge, die No category ähnelt.
         /// </summary>
@@ -169,7 +169,7 @@ namespace Reporter.Core.Resources.Strings {
                 return ResourceManager.GetString("CategoryNone", resourceCulture);
             }
         }
-        
+
         /// <summary>
         ///   Sucht eine lokalisierte Zeichenfolge, die Delete category? ähnelt.
         /// </summary>
@@ -178,7 +178,7 @@ namespace Reporter.Core.Resources.Strings {
                 return ResourceManager.GetString("ConfirmDeleteCategoryTitle", resourceCulture);
             }
         }
-        
+
         /// <summary>
         ///   Sucht eine lokalisierte Zeichenfolge, die All articles belonging to this feed will also be deleted. Continue? ähnelt.
         /// </summary>
@@ -187,7 +187,7 @@ namespace Reporter.Core.Resources.Strings {
                 return ResourceManager.GetString("ConfirmDeleteFeedMessage", resourceCulture);
             }
         }
-        
+
         /// <summary>
         ///   Sucht eine lokalisierte Zeichenfolge, die Delete feed? ähnelt.
         /// </summary>
@@ -196,7 +196,7 @@ namespace Reporter.Core.Resources.Strings {
                 return ResourceManager.GetString("ConfirmDeleteFeedTitle", resourceCulture);
             }
         }
-        
+
         /// <summary>
         ///   Sucht eine lokalisierte Zeichenfolge, die A feed with this URL already exists. ähnelt.
         /// </summary>
@@ -205,7 +205,7 @@ namespace Reporter.Core.Resources.Strings {
                 return ResourceManager.GetString("ErrorFeedDuplicate", resourceCulture);
             }
         }
-        
+
         /// <summary>
         ///   Sucht eine lokalisierte Zeichenfolge, die Please enter a display title. ähnelt.
         /// </summary>
@@ -214,7 +214,7 @@ namespace Reporter.Core.Resources.Strings {
                 return ResourceManager.GetString("ErrorFeedTitleEmpty", resourceCulture);
             }
         }
-        
+
         /// <summary>
         ///   Sucht eine lokalisierte Zeichenfolge, die Please enter a valid feed URL. ähnelt.
         /// </summary>
@@ -223,7 +223,7 @@ namespace Reporter.Core.Resources.Strings {
                 return ResourceManager.GetString("ErrorFeedUrlInvalid", resourceCulture);
             }
         }
-        
+
         /// <summary>
         ///   Sucht eine lokalisierte Zeichenfolge, die Error ähnelt.
         /// </summary>
@@ -232,7 +232,7 @@ namespace Reporter.Core.Resources.Strings {
                 return ResourceManager.GetString("HealthStatusErrorLabel", resourceCulture);
             }
         }
-        
+
         /// <summary>
         ///   Sucht eine lokalisierte Zeichenfolge, die OK ähnelt.
         /// </summary>
@@ -241,7 +241,7 @@ namespace Reporter.Core.Resources.Strings {
                 return ResourceManager.GetString("HealthStatusOkLabel", resourceCulture);
             }
         }
-        
+
         /// <summary>
         ///   Sucht eine lokalisierte Zeichenfolge, die Warning ähnelt.
         /// </summary>
@@ -250,7 +250,7 @@ namespace Reporter.Core.Resources.Strings {
                 return ResourceManager.GetString("HealthStatusWarningLabel", resourceCulture);
             }
         }
-        
+
         /// <summary>
         ///   Sucht eine lokalisierte Zeichenfolge, die Feeds ähnelt.
         /// </summary>
@@ -259,7 +259,7 @@ namespace Reporter.Core.Resources.Strings {
                 return ResourceManager.GetString("LabelCategoryFeedCount", resourceCulture);
             }
         }
-        
+
         /// <summary>
         ///   Sucht eine lokalisierte Zeichenfolge, die Name ähnelt.
         /// </summary>
@@ -268,7 +268,7 @@ namespace Reporter.Core.Resources.Strings {
                 return ResourceManager.GetString("LabelCategoryName", resourceCulture);
             }
         }
-        
+
         /// <summary>
         ///   Sucht eine lokalisierte Zeichenfolge, die Actions ähnelt.
         /// </summary>
@@ -277,7 +277,7 @@ namespace Reporter.Core.Resources.Strings {
                 return ResourceManager.GetString("LabelFeedActions", resourceCulture);
             }
         }
-        
+
         /// <summary>
         ///   Sucht eine lokalisierte Zeichenfolge, die Category ähnelt.
         /// </summary>
@@ -286,7 +286,7 @@ namespace Reporter.Core.Resources.Strings {
                 return ResourceManager.GetString("LabelFeedCategory", resourceCulture);
             }
         }
-        
+
         /// <summary>
         ///   Sucht eine lokalisierte Zeichenfolge, die Health ähnelt.
         /// </summary>
@@ -295,7 +295,7 @@ namespace Reporter.Core.Resources.Strings {
                 return ResourceManager.GetString("LabelFeedHealthStatus", resourceCulture);
             }
         }
-        
+
         /// <summary>
         ///   Sucht eine lokalisierte Zeichenfolge, die Last check ähnelt.
         /// </summary>
@@ -304,7 +304,7 @@ namespace Reporter.Core.Resources.Strings {
                 return ResourceManager.GetString("LabelFeedLastCheck", resourceCulture);
             }
         }
-        
+
         /// <summary>
         ///   Sucht eine lokalisierte Zeichenfolge, die Title ähnelt.
         /// </summary>
@@ -313,7 +313,7 @@ namespace Reporter.Core.Resources.Strings {
                 return ResourceManager.GetString("LabelFeedTitle", resourceCulture);
             }
         }
-        
+
         /// <summary>
         ///   Sucht eine lokalisierte Zeichenfolge, die Unread ähnelt.
         /// </summary>
@@ -322,7 +322,7 @@ namespace Reporter.Core.Resources.Strings {
                 return ResourceManager.GetString("LabelFeedUnreadCount", resourceCulture);
             }
         }
-        
+
         /// <summary>
         ///   Sucht eine lokalisierte Zeichenfolge, die No items ähnelt.
         /// </summary>
@@ -331,7 +331,7 @@ namespace Reporter.Core.Resources.Strings {
                 return ResourceManager.GetString("LabelNoItems", resourceCulture);
             }
         }
-        
+
         /// <summary>
         ///   Sucht eine lokalisierte Zeichenfolge, die Categories ähnelt.
         /// </summary>
@@ -340,7 +340,7 @@ namespace Reporter.Core.Resources.Strings {
                 return ResourceManager.GetString("PageTitleCategories", resourceCulture);
             }
         }
-        
+
         /// <summary>
         ///   Sucht eine lokalisierte Zeichenfolge, die Feeds ähnelt.
         /// </summary>
@@ -349,7 +349,7 @@ namespace Reporter.Core.Resources.Strings {
                 return ResourceManager.GetString("PageTitleFeeds", resourceCulture);
             }
         }
-        
+
         /// <summary>
         ///   Sucht eine lokalisierte Zeichenfolge, die Later ähnelt.
         /// </summary>
@@ -358,7 +358,7 @@ namespace Reporter.Core.Resources.Strings {
                 return ResourceManager.GetString("PageTitleLater", resourceCulture);
             }
         }
-        
+
         /// <summary>
         ///   Sucht eine lokalisierte Zeichenfolge, die Settings ähnelt.
         /// </summary>
@@ -367,7 +367,7 @@ namespace Reporter.Core.Resources.Strings {
                 return ResourceManager.GetString("PageTitleSettings", resourceCulture);
             }
         }
-        
+
         /// <summary>
         ///   Sucht eine lokalisierte Zeichenfolge, die Unread ähnelt.
         /// </summary>
@@ -376,7 +376,7 @@ namespace Reporter.Core.Resources.Strings {
                 return ResourceManager.GetString("PageTitleUnread", resourceCulture);
             }
         }
-        
+
         /// <summary>
         ///   Sucht eine lokalisierte Zeichenfolge, die Categories will appear here. ähnelt.
         /// </summary>
@@ -385,7 +385,7 @@ namespace Reporter.Core.Resources.Strings {
                 return ResourceManager.GetString("PlaceholderCategories", resourceCulture);
             }
         }
-        
+
         /// <summary>
         ///   Sucht eine lokalisierte Zeichenfolge, die Feeds will appear here. ähnelt.
         /// </summary>
@@ -394,7 +394,7 @@ namespace Reporter.Core.Resources.Strings {
                 return ResourceManager.GetString("PlaceholderFeeds", resourceCulture);
             }
         }
-        
+
         /// <summary>
         ///   Sucht eine lokalisierte Zeichenfolge, die Articles you save for later will appear here. ähnelt.
         /// </summary>
@@ -403,7 +403,7 @@ namespace Reporter.Core.Resources.Strings {
                 return ResourceManager.GetString("PlaceholderLater", resourceCulture);
             }
         }
-        
+
         /// <summary>
         ///   Sucht eine lokalisierte Zeichenfolge, die Settings will appear here. ähnelt.
         /// </summary>
@@ -412,7 +412,7 @@ namespace Reporter.Core.Resources.Strings {
                 return ResourceManager.GetString("PlaceholderSettings", resourceCulture);
             }
         }
-        
+
         /// <summary>
         ///   Sucht eine lokalisierte Zeichenfolge, die Unread articles will appear here. ähnelt.
         /// </summary>
@@ -421,7 +421,7 @@ namespace Reporter.Core.Resources.Strings {
                 return ResourceManager.GetString("PlaceholderUnread", resourceCulture);
             }
         }
-        
+
         /// <summary>
         ///   Sucht eine lokalisierte Zeichenfolge, die Synchronization failed. ähnelt.
         /// </summary>
@@ -430,7 +430,7 @@ namespace Reporter.Core.Resources.Strings {
                 return ResourceManager.GetString("SyncStatusError", resourceCulture);
             }
         }
-        
+
         /// <summary>
         ///   Sucht eine lokalisierte Zeichenfolge, die Categories ähnelt.
         /// </summary>
@@ -439,7 +439,7 @@ namespace Reporter.Core.Resources.Strings {
                 return ResourceManager.GetString("TabCategories", resourceCulture);
             }
         }
-        
+
         /// <summary>
         ///   Sucht eine lokalisierte Zeichenfolge, die Feeds ähnelt.
         /// </summary>
@@ -448,7 +448,7 @@ namespace Reporter.Core.Resources.Strings {
                 return ResourceManager.GetString("TabFeeds", resourceCulture);
             }
         }
-        
+
         /// <summary>
         ///   Sucht eine lokalisierte Zeichenfolge, die Later ähnelt.
         /// </summary>
@@ -457,7 +457,7 @@ namespace Reporter.Core.Resources.Strings {
                 return ResourceManager.GetString("TabLater", resourceCulture);
             }
         }
-        
+
         /// <summary>
         ///   Sucht eine lokalisierte Zeichenfolge, die Settings ähnelt.
         /// </summary>
@@ -466,7 +466,7 @@ namespace Reporter.Core.Resources.Strings {
                 return ResourceManager.GetString("TabSettings", resourceCulture);
             }
         }
-        
+
         /// <summary>
         ///   Sucht eine lokalisierte Zeichenfolge, die Unread ähnelt.
         /// </summary>
@@ -475,7 +475,7 @@ namespace Reporter.Core.Resources.Strings {
                 return ResourceManager.GetString("TabUnread", resourceCulture);
             }
         }
-        
+
         /// <summary>
         ///   Sucht eine lokalisierte Zeichenfolge, die Welcome to Reporter. ähnelt.
         /// </summary>
@@ -718,7 +718,7 @@ namespace Reporter.Core.Resources.Strings {
                 return ResourceManager.GetString("SettingsKeywordMatchHint", resourceCulture);
             }
         }
-        
+
         /// <summary>
         ///   Sucht eine lokalisierte Zeichenfolge, die Always on ähnelt.
         /// </summary>
@@ -772,7 +772,7 @@ namespace Reporter.Core.Resources.Strings {
                 return ResourceManager.GetString("SettingsQuietHoursLabel", resourceCulture);
             }
         }
-        
+
         /// <summary>
         ///   Sucht eine lokalisierte Zeichenfolge, die No notifications during this period ähnelt.
         /// </summary>
@@ -1168,7 +1168,7 @@ namespace Reporter.Core.Resources.Strings {
                 return ResourceManager.GetString("NotificationDeniedOpenSettings", resourceCulture);
             }
         }
-        
+
         /// <summary>
         ///   Sucht eine lokalisierte Zeichenfolge, die Notifications are not allowed yet. Allow them to get notified about new articles. ähnelt.
         /// </summary>
@@ -1177,7 +1177,7 @@ namespace Reporter.Core.Resources.Strings {
                 return ResourceManager.GetString("NotificationNotDeterminedMessage", resourceCulture);
             }
         }
-        
+
         /// <summary>
         ///   Sucht eine lokalisierte Zeichenfolge, die Allow notifications ähnelt.
         /// </summary>
@@ -1186,7 +1186,7 @@ namespace Reporter.Core.Resources.Strings {
                 return ResourceManager.GetString("NotificationNotDeterminedAllow", resourceCulture);
             }
         }
-        
+
         /// <summary>
         ///   Sucht eine lokalisierte Zeichenfolge, die Notifications are currently only available on iOS. ähnelt.
         /// </summary>
@@ -1537,7 +1537,7 @@ namespace Reporter.Core.Resources.Strings {
                 return ResourceManager.GetString("ButtonCloseSearchResults", resourceCulture);
             }
         }
-        
+
         /// <summary>
         ///   Sucht eine lokalisierte Zeichenfolge, die + Add feed by URL ähnelt.
         /// </summary>
@@ -1546,7 +1546,7 @@ namespace Reporter.Core.Resources.Strings {
                 return ResourceManager.GetString("ActionAddFeed", resourceCulture);
             }
         }
-        
+
         /// <summary>
         ///   Sucht eine lokalisierte Zeichenfolge, die Add feed by URL ähnelt.
         /// </summary>
@@ -1555,7 +1555,7 @@ namespace Reporter.Core.Resources.Strings {
                 return ResourceManager.GetString("FeedAddSheetTitle", resourceCulture);
             }
         }
-        
+
         /// <summary>
         ///   Sucht eine lokalisierte Zeichenfolge, die Edit feed ähnelt.
         /// </summary>
@@ -1564,7 +1564,7 @@ namespace Reporter.Core.Resources.Strings {
                 return ResourceManager.GetString("FeedEditSheetTitle", resourceCulture);
             }
         }
-        
+
         /// <summary>
         ///   Sucht eine lokalisierte Zeichenfolge, die Rename ähnelt.
         /// </summary>
@@ -1573,7 +1573,7 @@ namespace Reporter.Core.Resources.Strings {
                 return ResourceManager.GetString("ButtonRename", resourceCulture);
             }
         }
-        
+
         /// <summary>
         ///   Sucht eine lokalisierte Zeichenfolge, die Change category ähnelt.
         /// </summary>
@@ -1582,7 +1582,7 @@ namespace Reporter.Core.Resources.Strings {
                 return ResourceManager.GetString("ButtonChangeCategory", resourceCulture);
             }
         }
-        
+
         /// <summary>
         ///   Sucht eine lokalisierte Zeichenfolge, die Rename feed ähnelt.
         /// </summary>
@@ -1591,7 +1591,7 @@ namespace Reporter.Core.Resources.Strings {
                 return ResourceManager.GetString("PromptRenameFeedTitle", resourceCulture);
             }
         }
-        
+
         /// <summary>
         ///   Sucht eine lokalisierte Zeichenfolge, die New display title ähnelt.
         /// </summary>
@@ -1600,7 +1600,7 @@ namespace Reporter.Core.Resources.Strings {
                 return ResourceManager.GetString("PromptRenameFeedMessage", resourceCulture);
             }
         }
-        
+
         /// <summary>
         ///   Sucht eine lokalisierte Zeichenfolge, die Add URL directly ähnelt.
         /// </summary>
@@ -1609,7 +1609,7 @@ namespace Reporter.Core.Resources.Strings {
                 return ResourceManager.GetString("ButtonDirectAdd", resourceCulture);
             }
         }
-        
+
         /// <summary>
         ///   Sucht eine lokalisierte Zeichenfolge, die Diagnostics &amp; support ähnelt.
         /// </summary>
@@ -1618,7 +1618,7 @@ namespace Reporter.Core.Resources.Strings {
                 return ResourceManager.GetString("SettingsSectionDebug", resourceCulture);
             }
         }
-        
+
         /// <summary>
         ///   Sucht eine lokalisierte Zeichenfolge, die Collect debug information ähnelt.
         /// </summary>
@@ -1627,7 +1627,7 @@ namespace Reporter.Core.Resources.Strings {
                 return ResourceManager.GetString("SettingsDebugCollectionLabel", resourceCulture);
             }
         }
-        
+
         /// <summary>
         ///   Sucht eine lokalisierte Zeichenfolge, die Logs errors and app events of the current session ähnelt.
         /// </summary>
@@ -1636,7 +1636,7 @@ namespace Reporter.Core.Resources.Strings {
                 return ResourceManager.GetString("SettingsDebugCollectionHint", resourceCulture);
             }
         }
-        
+
         /// <summary>
         ///   Sucht eine lokalisierte Zeichenfolge, die Send debug report ähnelt.
         /// </summary>
@@ -1645,7 +1645,7 @@ namespace Reporter.Core.Resources.Strings {
                 return ResourceManager.GetString("SettingsDebugSendLabel", resourceCulture);
             }
         }
-        
+
         /// <summary>
         ///   Sucht eine lokalisierte Zeichenfolge, die Opens an e-mail draft containing the diagnostic data for you to review ähnelt.
         /// </summary>
@@ -1654,7 +1654,7 @@ namespace Reporter.Core.Resources.Strings {
                 return ResourceManager.GetString("SettingsDebugSendHint", resourceCulture);
             }
         }
-        
+
         /// <summary>
         ///   Sucht eine lokalisierte Zeichenfolge, die Send ähnelt.
         /// </summary>
@@ -1663,7 +1663,7 @@ namespace Reporter.Core.Resources.Strings {
                 return ResourceManager.GetString("SettingsDebugSendButton", resourceCulture);
             }
         }
-        
+
         /// <summary>
         ///   Sucht eine lokalisierte Zeichenfolge, die Enable &quot;Collect debug information&quot; first to send a debug report. ähnelt.
         /// </summary>
@@ -1672,7 +1672,7 @@ namespace Reporter.Core.Resources.Strings {
                 return ResourceManager.GetString("SettingsDebugCollectionRequiredHint", resourceCulture);
             }
         }
-        
+
         /// <summary>
         ///   Sucht eine lokalisierte Zeichenfolge, die No e-mail app is available on this device, so no debug report can be sent. ähnelt.
         /// </summary>
@@ -1681,7 +1681,7 @@ namespace Reporter.Core.Resources.Strings {
                 return ResourceManager.GetString("SettingsDebugEmailUnsupportedHint", resourceCulture);
             }
         }
-        
+
         /// <summary>
         ///   Sucht eine lokalisierte Zeichenfolge, die Version {0} (Build {1}) ähnelt.
         /// </summary>
@@ -1690,7 +1690,7 @@ namespace Reporter.Core.Resources.Strings {
                 return ResourceManager.GetString("SettingsVersionText", resourceCulture);
             }
         }
-        
+
         /// <summary>
         ///   Sucht eine lokalisierte Zeichenfolge, die Sending failed ähnelt.
         /// </summary>
@@ -1699,7 +1699,7 @@ namespace Reporter.Core.Resources.Strings {
                 return ResourceManager.GetString("DebugReportFailedTitle", resourceCulture);
             }
         }
-        
+
         /// <summary>
         ///   Sucht eine lokalisierte Zeichenfolge, die The debug report could not be sent. Make sure an e-mail app is set up on this device and try again. ähnelt.
         /// </summary>
@@ -1708,7 +1708,7 @@ namespace Reporter.Core.Resources.Strings {
                 return ResourceManager.GetString("DebugReportFailedMessage", resourceCulture);
             }
         }
-        
+
         /// <summary>
         ///   Sucht eine lokalisierte Zeichenfolge, die {0} debug report ähnelt.
         /// </summary>
@@ -1717,7 +1717,7 @@ namespace Reporter.Core.Resources.Strings {
                 return ResourceManager.GetString("DebugReportEmailSubject", resourceCulture);
             }
         }
-        
+
         /// <summary>
         ///   Sucht eine lokalisierte Zeichenfolge, die Application ähnelt.
         /// </summary>
@@ -1726,7 +1726,7 @@ namespace Reporter.Core.Resources.Strings {
                 return ResourceManager.GetString("DebugReportSectionAppInfo", resourceCulture);
             }
         }
-        
+
         /// <summary>
         ///   Sucht eine lokalisierte Zeichenfolge, die Device ähnelt.
         /// </summary>
@@ -1735,7 +1735,7 @@ namespace Reporter.Core.Resources.Strings {
                 return ResourceManager.GetString("DebugReportSectionDevice", resourceCulture);
             }
         }
-        
+
         /// <summary>
         ///   Sucht eine lokalisierte Zeichenfolge, die Network ähnelt.
         /// </summary>
@@ -1744,7 +1744,7 @@ namespace Reporter.Core.Resources.Strings {
                 return ResourceManager.GetString("DebugReportSectionNetwork", resourceCulture);
             }
         }
-        
+
         /// <summary>
         ///   Sucht eine lokalisierte Zeichenfolge, die Settings ähnelt.
         /// </summary>
@@ -1753,7 +1753,7 @@ namespace Reporter.Core.Resources.Strings {
                 return ResourceManager.GetString("DebugReportSectionSettings", resourceCulture);
             }
         }
-        
+
         /// <summary>
         ///   Sucht eine lokalisierte Zeichenfolge, die Feed health ähnelt.
         /// </summary>
@@ -1762,7 +1762,7 @@ namespace Reporter.Core.Resources.Strings {
                 return ResourceManager.GetString("DebugReportSectionFeedHealth", resourceCulture);
             }
         }
-        
+
         /// <summary>
         ///   Sucht eine lokalisierte Zeichenfolge, die Sync history ähnelt.
         /// </summary>
@@ -1771,7 +1771,7 @@ namespace Reporter.Core.Resources.Strings {
                 return ResourceManager.GetString("DebugReportSectionSyncLog", resourceCulture);
             }
         }
-        
+
         /// <summary>
         ///   Sucht eine lokalisierte Zeichenfolge, die Session debug log ähnelt.
         /// </summary>
@@ -1780,7 +1780,7 @@ namespace Reporter.Core.Resources.Strings {
                 return ResourceManager.GetString("DebugReportSectionSessionLog", resourceCulture);
             }
         }
-        
+
         /// <summary>
         ///   Sucht eine lokalisierte Zeichenfolge, die Sync message ähnelt.
         /// </summary>
@@ -1789,7 +1789,7 @@ namespace Reporter.Core.Resources.Strings {
                 return ResourceManager.GetString("FeedMessageDetailsTitle", resourceCulture);
             }
         }
-        
+
         /// <summary>
         ///   Sucht eine lokalisierte Zeichenfolge, die Show message ähnelt.
         /// </summary>
@@ -1798,7 +1798,7 @@ namespace Reporter.Core.Resources.Strings {
                 return ResourceManager.GetString("ButtonShowMessage", resourceCulture);
             }
         }
-        
+
         /// <summary>
         ///   Sucht eine lokalisierte Zeichenfolge, die The feed address uses unencrypted HTTP — the insecure connection was blocked or the server refused plaintext. Update the feed to HTTPS if possible. ähnelt.
         /// </summary>
@@ -1807,7 +1807,43 @@ namespace Reporter.Core.Resources.Strings {
                 return ResourceManager.GetString("FeedErrorKindInsecureHttpBlocked", resourceCulture);
             }
         }
-        
+
+        /// <summary>
+        ///   Sucht eine lokalisierte Zeichenfolge, die The server redirected from an encrypted connection (HTTPS) back to an unencrypted one (HTTP). The app blocked this insecure redirect. Check in the feed settings whether the feed address starts with "https://" and correct it if needed. If the error persists, contact the feed provider. ähnelt.
+        /// </summary>
+        public static string FeedErrorKindHttpsDowngradeBlocked {
+            get {
+                return ResourceManager.GetString("FeedErrorKindHttpsDowngradeBlocked", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Sucht eine lokalisierte Zeichenfolge, die Unencrypted (HTTP) ähnelt.
+        /// </summary>
+        public static string FeedTransportInsecureLabel {
+            get {
+                return ResourceManager.GetString("FeedTransportInsecureLabel", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Sucht eine lokalisierte Zeichenfolge, die Use HTTPS? ähnelt.
+        /// </summary>
+        public static string FeedHttpsUpgradePromptTitle {
+            get {
+                return ResourceManager.GetString("FeedHttpsUpgradePromptTitle", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Sucht eine lokalisierte Zeichenfolge, die The same feed address is available encrypted at {0}. Use the secure address? ähnelt.
+        /// </summary>
+        public static string FeedHttpsUpgradePromptMessage {
+            get {
+                return ResourceManager.GetString("FeedHttpsUpgradePromptMessage", resourceCulture);
+            }
+        }
+
         /// <summary>
         ///   Sucht eine lokalisierte Zeichenfolge, die The feed server reported an HTTP error. ähnelt.
         /// </summary>
@@ -1816,7 +1852,7 @@ namespace Reporter.Core.Resources.Strings {
                 return ResourceManager.GetString("FeedErrorKindHttpStatus", resourceCulture);
             }
         }
-        
+
         /// <summary>
         ///   Sucht eine lokalisierte Zeichenfolge, die The feed could not be reached. Check the network connection and the feed address. ähnelt.
         /// </summary>
@@ -1825,7 +1861,7 @@ namespace Reporter.Core.Resources.Strings {
                 return ResourceManager.GetString("FeedErrorKindNetwork", resourceCulture);
             }
         }
-        
+
         /// <summary>
         ///   Sucht eine lokalisierte Zeichenfolge, die The feed format could not be read. ähnelt.
         /// </summary>
@@ -1834,7 +1870,7 @@ namespace Reporter.Core.Resources.Strings {
                 return ResourceManager.GetString("FeedErrorKindParse", resourceCulture);
             }
         }
-        
+
         /// <summary>
         ///   Sucht eine lokalisierte Zeichenfolge, die The synchronization failed with an unexpected error. ähnelt.
         /// </summary>
@@ -1843,7 +1879,7 @@ namespace Reporter.Core.Resources.Strings {
                 return ResourceManager.GetString("FeedErrorKindUnknown", resourceCulture);
             }
         }
-        
+
         /// <summary>
         ///   Sucht eine lokalisierte Zeichenfolge, die The feed contains no articles — the source may be empty or the address incorrect. ähnelt.
         /// </summary>
@@ -1852,7 +1888,7 @@ namespace Reporter.Core.Resources.Strings {
                 return ResourceManager.GetString("FeedWarningKindNoItems", resourceCulture);
             }
         }
-        
+
         /// <summary>
         ///   Sucht eine lokalisierte Zeichenfolge, die The feed has not published new articles for more than 30 days — it may be abandoned. ähnelt.
         /// </summary>
@@ -1861,7 +1897,7 @@ namespace Reporter.Core.Resources.Strings {
                 return ResourceManager.GetString("FeedWarningKindNoRecentItems", resourceCulture);
             }
         }
-        
+
         /// <summary>
         ///   Sucht eine lokalisierte Zeichenfolge, die The synchronization reported a warning. ähnelt.
         /// </summary>
@@ -1870,7 +1906,7 @@ namespace Reporter.Core.Resources.Strings {
                 return ResourceManager.GetString("FeedWarningKindUnknown", resourceCulture);
             }
         }
-        
+
         /// <summary>
         ///   Sucht eine lokalisierte Zeichenfolge, die Feed detail ähnelt.
         /// </summary>
@@ -1879,7 +1915,7 @@ namespace Reporter.Core.Resources.Strings {
                 return ResourceManager.GetString("PageTitleFeedDetail", resourceCulture);
             }
         }
-        
+
         /// <summary>
         ///   Sucht eine lokalisierte Zeichenfolge, die Search articles in this feed… ähnelt.
         /// </summary>
@@ -1888,7 +1924,7 @@ namespace Reporter.Core.Resources.Strings {
                 return ResourceManager.GetString("PlaceholderFeedDetailSearch", resourceCulture);
             }
         }
-        
+
         /// <summary>
         ///   Sucht eine lokalisierte Zeichenfolge, die Articles of this feed will appear here. ähnelt.
         /// </summary>
@@ -1897,7 +1933,7 @@ namespace Reporter.Core.Resources.Strings {
                 return ResourceManager.GetString("PlaceholderFeedDetail", resourceCulture);
             }
         }
-        
+
         /// <summary>
         ///   Sucht eine lokalisierte Zeichenfolge, die No articles found for this search term. ähnelt.
         /// </summary>
@@ -1906,7 +1942,7 @@ namespace Reporter.Core.Resources.Strings {
                 return ResourceManager.GetString("FeedDetailSearchNoResults", resourceCulture);
             }
         }
-        
+
         /// <summary>
         ///   Sucht eine lokalisierte Zeichenfolge, die Actions ähnelt.
         /// </summary>
@@ -1915,7 +1951,7 @@ namespace Reporter.Core.Resources.Strings {
                 return ResourceManager.GetString("ButtonFeedActions", resourceCulture);
             }
         }
-        
+
         /// <summary>
         ///   Sucht eine lokalisierte Zeichenfolge, die Double-tap to open the feed details ähnelt.
         /// </summary>
@@ -1924,7 +1960,7 @@ namespace Reporter.Core.Resources.Strings {
                 return ResourceManager.GetString("AccessibilityOpenFeedDetails", resourceCulture);
             }
         }
-        
+
         /// <summary>
         ///   Sucht eine lokalisierte Zeichenfolge, die Feed URL ähnelt.
         /// </summary>
@@ -1933,7 +1969,7 @@ namespace Reporter.Core.Resources.Strings {
                 return ResourceManager.GetString("PlaceholderFeedEditUrl", resourceCulture);
             }
         }
-        
+
         /// <summary>
         ///   Sucht eine lokalisierte Zeichenfolge, die The action could not be completed. ähnelt.
         /// </summary>

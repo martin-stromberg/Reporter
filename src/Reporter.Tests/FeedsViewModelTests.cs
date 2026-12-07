@@ -20,6 +20,7 @@ public class FeedsViewModelTests : IDisposable
     private readonly FakeFeedSyncService _syncService;
     private readonly FakeFeedSearchService _searchService;
     private readonly FakeFeedIconService _feedIconService;
+    private readonly FakeFeedHttpsUpgradeService _feedHttpsUpgradeService;
     private readonly FakeNetworkStatusService _networkStatusService;
 
     /// <summary>
@@ -33,6 +34,7 @@ public class FeedsViewModelTests : IDisposable
         _syncService = new FakeFeedSyncService();
         _searchService = new FakeFeedSearchService();
         _feedIconService = new FakeFeedIconService();
+        _feedHttpsUpgradeService = new FakeFeedHttpsUpgradeService();
         _networkStatusService = new FakeNetworkStatusService();
     }
 
@@ -54,6 +56,7 @@ public class FeedsViewModelTests : IDisposable
             _syncService,
             _searchService,
             _feedIconService,
+            _feedHttpsUpgradeService,
             _networkStatusService);
     }
 

@@ -38,20 +38,6 @@
                 <Image Source="{Binding LocalImageLoader, Converter={StaticResource LocalImageLoaderToImageSourceConverter}}"
                        Aspect="AspectFill"
                        IsVisible="{Binding HasLocalImage}"/>
-                <Image Source="{Binding ImageUrl}"
-                       Aspect="AspectFill"
-                       IsVisible="False">
-                    <Image.Triggers>
-                        <MultiTrigger TargetType="Image">
-                            <MultiTrigger.Conditions>
-                                <BindingCondition Binding="{Binding ImageUrl, Converter={StaticResource StringNotEmptyToBoolConverter}}" Value="True"/>
-                                <BindingCondition Binding="{Binding HasLocalImage}" Value="False"/>
-                                <BindingCondition Binding="{Binding IsOnline, Source={x:Reference Card}}" Value="True"/>
-                            </MultiTrigger.Conditions>
-                            <Setter Property="IsVisible" Value="True"/>
-                        </MultiTrigger>
-                    </Image.Triggers>
-                </Image>
 
                 <!-- Kategorie als Glas-Pille -->
                 <Border Margin="16"

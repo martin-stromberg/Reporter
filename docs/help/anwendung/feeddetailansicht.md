@@ -10,7 +10,7 @@ Tippe auf der Seite **Feeds** auf eine Feed-Karte, um die Detailansicht des Feed
 
 Oben stehen die Eckdaten des Feeds:
 
-- **Feed-Symbol**: Das Favicon der Website; fehlt es oder ist das Gerät offline, erscheint ein Kreis mit dem Anfangsbuchstaben des Feeds.
+- **Feed-Symbol**: Ein Kreis mit dem Anfangsbuchstaben des Feeds; entfernte Favicons lädt die native Ansicht aus Transportsicherheitsgründen nicht nach.
 - **Titel**: Der Anzeigetitel des Feeds — derselbe Titel steht auch in der Titelzeile des Fensters.
 - **Meta-Zeile**: Kategorie, Datum und Uhrzeit des letzten Abrufs sowie die Zahl ungelesener Artikel (**Ungelesen**). Fehlt eine Angabe, steht dort ein Gedankenstrich.
 - **Status-Badge**: Der Gesundheitsstatus des Feeds als farbige Pille mit Punkt und Text — **In Ordnung**, **Warnung** oder **Fehler** (Bedeutung siehe [Feeds synchronisieren](synchronisation.md)).

@@ -26,6 +26,7 @@ public partial class FeedsPage : ContentPage
         BindingContext = viewModel;
         _viewModel = viewModel;
         viewModel.ConfirmDirectAddAsync = ConfirmDirectAddAsync;
+        viewModel.ConfirmHttpsUpgradeAsync = (_, candidateUrl) => HttpsUpgradeDialog.ConfirmAsync(this, candidateUrl);
     }
 
     /// <inheritdoc />
@@ -45,6 +46,7 @@ public partial class FeedsPage : ContentPage
     protected override void OnDisappearing()
     {
         _viewModel.PropertyChanged -= OnViewModelPropertyChanged;
+        _viewModel.CancelPendingAddFlowProbe();
         base.OnDisappearing();
     }
 
