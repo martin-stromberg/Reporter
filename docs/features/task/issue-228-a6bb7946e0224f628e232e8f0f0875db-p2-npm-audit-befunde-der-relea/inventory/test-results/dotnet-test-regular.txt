@@ -1,0 +1,13 @@
+$ dotnet test --project src/Reporter.Tests/Reporter.Tests.csproj --configuration Release -- --filter-not-trait "Category=OsInterface"
+Ausführen von Tests von D:\Repositories\softwareschmiede\a6bb7946-e022-4f62-8e23-2e8f0f0875db\src\Reporter.Tests\bin\Release\net11.0\Reporter.Tests.dll (net11.0|x64)
+D:\Repositories\softwareschmiede\a6bb7946-e022-4f62-8e23-2e8f0f0875db\src\Reporter.Tests\bin\Release\net11.0\Reporter.Tests.dll (net11.0|x64) erfolgreich [+824/x0/?0] (5s 969ms)
+
+Testlaufzusammenfassung: Bestanden!
+  gesamt: 824
+  fehlgeschlagen: 0
+  erfolgreich: 824
+  übersprungen: 0
+  Dauer: 7s 231ms
+exit-code=0
+
+Licensed under the PolyForm Noncommercial License 1.0.0 - see the LICENSE file in the project root for details.

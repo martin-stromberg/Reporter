@@ -1,0 +1,20 @@
+command=powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/Run-StaticChecks.ps1 -Check Build -SkipRestore
+date=2026-12-07T06:20:44+01:00
+Fuehre statische Analyse (Release-Build mit Warnungen als Fehler) durch...
+  Reporter.Core -> D:\Repositories\softwareschmiede\a6bb7946-e022-4f62-8e23-2e8f0f0875db\src\Reporter.Core\bin\Release\net11.0\Reporter.Core.dll
+  Reporter.Data -> D:\Repositories\softwareschmiede\a6bb7946-e022-4f62-8e23-2e8f0f0875db\src\Reporter.Data\bin\Release\net11.0\Reporter.Data.dll
+  Reporter.Tests -> D:\Repositories\softwareschmiede\a6bb7946-e022-4f62-8e23-2e8f0f0875db\src\Reporter.Tests\bin\Release\net11.0\Reporter.Tests.dll
+  Reporter.E2ETests -> D:\Repositories\softwareschmiede\a6bb7946-e022-4f62-8e23-2e8f0f0875db\src\Reporter.E2ETests\bin\Release\net11.0-windows10.0.19041.0\Reporter.E2ETests.dll
+  Reporter -> D:\Repositories\softwareschmiede\a6bb7946-e022-4f62-8e23-2e8f0f0875db\src\Reporter\bin\Release\net11.0-windows10.0.19041.0\win-x64\Reporter.dll
+
+Der Buildvorgang wurde erfolgreich ausgeführt.
+    0 Warnung(en)
+    0 Fehler
+
+Verstrichene Zeit 00:00:14.85
+Statische Analyse bestanden.
+
+Alle gewaehlten Static-Checks wurden erfolgreich ausgefuehrt.
+exit-code=0
+
+Licensed under the PolyForm Noncommercial License 1.0.0 - see the LICENSE file in the project root for details.

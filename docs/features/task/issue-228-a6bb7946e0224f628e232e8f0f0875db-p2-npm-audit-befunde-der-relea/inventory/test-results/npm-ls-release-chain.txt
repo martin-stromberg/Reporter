@@ -1,0 +1,37 @@
+$ npm ls @semantic-release/npm npm tar minimatch glob --package-lock-only --all
+reporter@ D:\Repositories\softwareschmiede\***
+`-- semantic-release@26.0.1
+  `-- @semantic-release/npm@14.0.0-beta.2
+    `-- npm@12.2.3
+      +-- @npmcli/arborist@10.0.5
+      | `-- minimatch@10.2.5 deduped
+      +-- @npmcli/map-workspaces@6.0.0
+      | +-- glob@13.0.6 deduped
+      | `-- minimatch@10.2.5 deduped
+      +-- @npmcli/package-json@8.0.0
+      | `-- glob@13.0.6 deduped
+      +-- @sigstore/tuf@5.0.0
+      | `-- tuf-js@6.0.0
+      |   `-- @tufjs/models@5.0.0
+      |     `-- minimatch@10.2.5 deduped
+      +-- cacache@21.0.1
+      | `-- glob@13.0.6 deduped
+      +-- glob@13.0.6
+      | `-- minimatch@10.2.5 deduped
+      +-- libnpmdiff@9.0.5
+      | +-- minimatch@10.2.5 deduped
+      | `-- tar@7.5.22 deduped
+      +-- minimatch@10.2.5
+      +-- node-gyp@13.0.0
+      | `-- tar@7.5.22 deduped
+      +-- pacote@22.0.1
+      | +-- npm-packlist@11.3.0
+      | | +-- glob@13.0.6 deduped
+      | | `-- ignore-walk@9.0.0
+      | |   `-- minimatch@10.2.5 deduped
+      | `-- tar@7.5.22 deduped
+      `-- tar@7.5.22
+
+exit-code=0
+
+Licensed under the PolyForm Noncommercial License 1.0.0 - see the LICENSE file in the project root for details.

@@ -1,0 +1,483 @@
+## semantic-release@26.0.1
+Tarball: https://registry.npmjs.org/semantic-release/-/semantic-release-26.0.1.tgz
+
+### package/lib/definitions/constants.js lines 1-18
+
+   1: export const SECRET_REPLACEMENT = "[secure]";
+   2: 
+   3: export const SECRET_MIN_SIZE = 5;
+   4: 
+   5: export const GIT_NOTE_REF = "semantic-release";
+   6: 
+   7: export const RELEASE_TYPE = ["patch", "minor", "major"];
+   8: 
+   9: export const SEMANTIC_RELEASE_DEFAULT_CONFIG = {
+  10:   plugins: [
+  11:     "@semantic-release/commit-analyzer",
+  12:     "@semantic-release/release-notes-generator",
+  13:     "@semantic-release/npm",
+  14:     "@semantic-release/github",
+  15:   ],
+  16: };
+
+### package/index.js lines 38-55
+
+  38: 
+  39:   context.logger = getLogger(context);
+  40: 
+  41:   context.logger.log(`Running ${pkg.name} version ${pkg.version}`);
+  42:   if (shouldAutoDryRun) {
+  43:     context.logger.warn("This run was not triggered in a known CI environment, running in dry-run mode.");
+  44:   }
+  45: 
+  46:   if (shouldSkipRelease) {
+  47:     context.logger.log("This run was triggered by a pull request and therefore a new version won't be published.");
+  48:     return false;
+  49:   }
+  50: 
+  51:   const { options: resolvedOptions, plugins } = await resolveConfig(context, effectiveCliOptions, {
+  52:     baseConfig: SEMANTIC_RELEASE_DEFAULT_CONFIG,
+  53:     buildPlugins: true,
+  54:   });
+  55:   context.options = resolvedOptions;
+
+### package/bin/semantic-release.js lines 14-27
+
+  14: 
+  15: const MIN_GIT_VERSION = "2.7.1";
+  16: 
+  17: if (!satisfies(process.version, engines.node)) {
+  18:   console.error(
+  19:     `[semantic-release]: node version ${engines.node} is required. Found ${process.version}.
+  20: 
+  21: See https://semantic-release.org/support/node-version/ for more details and solutions.`
+  22:   );
+  23:   process.exit(1);
+  24: }
+  25: 
+  26: execa("git", ["--version"])
+  27:   .then(({ stdout }) => {
+
+## @semantic-release/core@1.0.0-beta.13
+Tarball: https://registry.npmjs.org/@semantic-release/core/-/core-1.0.0-beta.13.tgz
+
+### package/lib/resolve-config.js lines 20-31
+
+  20: export default async (context, runtimeOptions, { buildPlugins = false, baseConfig } = {}) => {
+  21:   const { cwd, env } = context;
+  22:   const { config, filepath } = (await cosmiconfig(CONFIG_NAME).search(cwd)) || {};
+  23: 
+  24:   debug("load config from: %s", filepath);
+  25: 
+  26:   // Merge base config, config file options and caller-provided options
+  27:   const resolvedBaseConfig = await resolveBaseConfig(cwd, baseConfig);
+  28:   let options = { ...resolvedBaseConfig, ...config, ...runtimeOptions };
+  29: 
+  30:   const pluginsPath = {};
+  31:   let extendPaths;
+
+### package/lib/resolve-config.js lines 64-94
+
+  64:   // Set default options values if not defined yet
+  65:   options = {
+  66:     branches: [
+  67:       "+([0-9])?(.{+([0-9]),x}).x",
+  68:       "master",
+  69:       "main",
+  70:       "next",
+  71:       "next-major",
+  72:       { name: "beta", prerelease: true },
+  73:       { name: "alpha", prerelease: true },
+  74:     ],
+  75:     repositoryUrl: (await pkgRepoUrl({ normalize: false, cwd })) || (await repoUrl({ cwd, env })),
+  76:     tagFormat: `v\${version}`,
+  77:     plugins: [DEFAULT_ANALYZE_COMMITS_PLUGIN],
+  78:     // Remove `null` and `undefined` options, so they can be replaced with default ones
+  79:     ...pickBy(options, (option) => !isNil(option)),
+  80:     ...(options.branches ? { branches: castArray(options.branches) } : {}),
+  81:   };
+  82: 
+  83:   if (options.ci === false) {
+  84:     options.noCi = true;
+  85:   }
+  86: 
+  87:   debug("options values: %O", options);
+  88: 
+  89:   return {
+  90:     options,
+  91:     plugins: buildPlugins ? await plugins({ ...context, options }, pluginsPath) : undefined,
+  92:   };
+  93: };
+  94: 
+
+### package/lib/plugins/index.js lines 10-49
+
+  10: export default async (context, pluginsPath) => {
+  11:   let { options, logger } = context;
+  12:   const errors = [];
+  13: 
+  14:   const plugins = options.plugins
+  15:     ? await castArray(options.plugins).reduce(async (eventualPluginsList, plugin) => {
+  16:         const pluginsList = await eventualPluginsList;
+  17:         if (validatePlugin(plugin)) {
+  18:           const [name, config] = parseConfig(plugin);
+  19:           plugin = isString(name) ? await loadPlugin(context, name, pluginsPath) : name;
+  20: 
+  21:           if (isPlainObject(plugin)) {
+  22:             Object.entries(plugin).forEach(([type, func]) => {
+  23:               if (PLUGINS_DEFINITIONS[type]) {
+  24:                 Reflect.defineProperty(func, "pluginName", {
+  25:                   value: isPlainObject(name) ? "Inline plugin" : name,
+  26:                   writable: false,
+  27:                   enumerable: true,
+  28:                 });
+  29:                 pluginsList[type] = [...(pluginsList[type] || []), [func, config]];
+  30:               }
+  31:             });
+  32:           } else {
+  33:             errors.push(getError("EPLUGINSCONF", { plugin }));
+  34:           }
+  35:         } else {
+  36:           errors.push(getError("EPLUGINSCONF", { plugin }));
+  37:         }
+  38: 
+  39:         return pluginsList;
+  40:       }, {})
+  41:     : [];
+  42: 
+  43:   if (errors.length > 0) {
+  44:     throw new AggregateError(errors);
+  45:   }
+  46: 
+  47:   options = { ...plugins, ...options };
+  48: 
+  49:   // Inject @semantic-release/commit-analyzer as fallback for analyzeCommits when:
+
+### package/lib/plugins/index.js lines 54-86
+
+  54:   if (!plugins.analyzeCommits) {
+  55:     const analyzeCommitsStepConfig = options.analyzeCommits;
+  56:     const isPluginSpec =
+  57:       !isNil(analyzeCommitsStepConfig) &&
+  58:       (isString(analyzeCommitsStepConfig) ||
+  59:         isFunction(analyzeCommitsStepConfig) ||
+  60:         isArray(analyzeCommitsStepConfig) ||
+  61:         (isPlainObject(analyzeCommitsStepConfig) && !isNil(analyzeCommitsStepConfig.path)));
+  62: 
+  63:     if (!isPluginSpec) {
+  64:       const mergeOptions = isPlainObject(analyzeCommitsStepConfig) ? analyzeCommitsStepConfig : {};
+  65:       try {
+  66:         const fallbackPlugin = await loadPlugin(context, DEFAULT_ANALYZE_COMMITS_PLUGIN, pluginsPath);
+  67:         if (isPlainObject(fallbackPlugin) && isFunction(fallbackPlugin.analyzeCommits)) {
+  68:           Reflect.defineProperty(fallbackPlugin.analyzeCommits, "pluginName", {
+  69:             value: DEFAULT_ANALYZE_COMMITS_PLUGIN,
+  70:             writable: false,
+  71:             enumerable: true,
+  72:           });
+  73:           options.analyzeCommits = [[fallbackPlugin.analyzeCommits, mergeOptions]];
+  74:         }
+  75:       } catch (error) {
+  76:         if (logger && isFunction(logger.warn)) {
+  77:           logger.warn(
+  78:             'Could not load fallback plugin "%s" for analyzeCommits: %s',
+  79:             DEFAULT_ANALYZE_COMMITS_PLUGIN,
+  80:             error.message
+  81:           );
+  82:         }
+  83:         // DEFAULT_ANALYZE_COMMITS_PLUGIN is unavailable; fall through to EMISSINGREQUIREDPLUGIN.
+  84:       }
+  85:     }
+  86:   }
+
+### package/lib/plugins/index.js lines 88-128
+
+  88:   const pluginsConfig = await Object.entries(PLUGINS_DEFINITIONS).reduce(
+  89:     async (
+  90:       eventualPluginsConfigAccumulator,
+  91:       [type, { required, default: def, pipelineConfig, postprocess = identity, preprocess = identity }]
+  92:     ) => {
+  93:       let pluginOptions;
+  94:       const pluginsConfigAccumulator = await eventualPluginsConfigAccumulator;
+  95: 
+  96:       if (isNil(options[type]) && def) {
+  97:         pluginOptions = def;
+  98:       } else {
+  99:         if (required && isNil(options[type])) {
+ 100:           errors.push(getError("EMISSINGREQUIREDPLUGIN", { type }));
+ 101:           return pluginsConfigAccumulator;
+ 102:         }
+ 103: 
+ 104:         // If an object is passed and the path is missing, merge it with step options
+ 105:         if (isPlainObject(options[type]) && !options[type].path) {
+ 106:           options[type] = castArray(plugins[type]).map((plugin) =>
+ 107:             plugin ? [plugin[0], Object.assign(plugin[1], options[type])] : plugin
+ 108:           );
+ 109:         }
+ 110: 
+ 111:         if (!validateStep({ required }, options[type])) {
+ 112:           errors.push(getError("EPLUGINCONF", { type, required, pluginConf: options[type] }));
+ 113:           return pluginsConfigAccumulator;
+ 114:         }
+ 115: 
+ 116:         pluginOptions = options[type];
+ 117:       }
+ 118: 
+ 119:       const steps = await Promise.all(
+ 120:         castArray(pluginOptions).map(async (pluginOpt) =>
+ 121:           normalize(
+ 122:             { ...context, options: omit(options, Object.keys(PLUGINS_DEFINITIONS), "plugins") },
+ 123:             type,
+ 124:             pluginOpt,
+ 125:             pluginsPath
+ 126:           )
+ 127:         )
+ 128:       );
+
+### package/lib/plugins/normalize.js lines 16-29
+
+  16:   const [name, config] = parseConfig(pluginOpt);
+  17:   const pluginName = name.pluginName ? name.pluginName : isFunction(name) ? `[Function: ${name.name}]` : name;
+  18:   const plugin = await loadPlugin(context, name, pluginsPath);
+  19: 
+  20:   debug(`options for ${pluginName}/${type}: %O`, config);
+  21: 
+  22:   let func;
+  23:   if (isFunction(plugin)) {
+  24:     func = plugin.bind(null, cloneDeep({ ...options, ...config }));
+  25:   } else if (isPlainObject(plugin) && plugin[type] && isFunction(plugin[type])) {
+  26:     func = plugin[type].bind(null, cloneDeep({ ...options, ...config }));
+  27:   } else {
+  28:     throw getError("EPLUGIN", { type, pluginName });
+  29:   }
+
+### package/lib/plugins/normalize.js lines 31-68
+
+  31:   const validator = async (input) => {
+  32:     const { dryRun, outputValidator } = PLUGINS_DEFINITIONS[type] || {};
+  33:     try {
+  34:       if (!input.options.dryRun || dryRun) {
+  35:         logger.log(`Start step "${type}" of plugin "${pluginName}"`);
+  36:         const result = await func({
+  37:           ...cloneDeep(omit(input, ["stdout", "stderr", "logger"])),
+  38:           stdout,
+  39:           stderr,
+  40:           logger: logger.scope(logger.scopeName, pluginName),
+  41:         });
+  42:         if (outputValidator && !outputValidator(result)) {
+  43:           throw getError(`E${type.toUpperCase()}OUTPUT`, { result, pluginName });
+  44:         }
+  45: 
+  46:         logger.success(`Completed step "${type}" of plugin "${pluginName}"`);
+  47:         return result;
+  48:       }
+  49: 
+  50:       logger.warn(`Skip step "${type}" of plugin "${pluginName}" in dry-run mode`);
+  51:     } catch (error) {
+  52:       logger.error(`Failed step "${type}" of plugin "${pluginName}"`);
+  53:       extractErrors(error).forEach((err) => Object.assign(err, { pluginName }));
+  54:       throw error;
+  55:     }
+  56:   };
+  57: 
+  58:   Reflect.defineProperty(validator, "pluginName", { value: pluginName, writable: false, enumerable: true });
+  59: 
+  60:   if (!isFunction(pluginOpt)) {
+  61:     if (pluginsPath[name]) {
+  62:       logger.success(`Loaded plugin "${type}" from "${pluginName}" in shareable config "${pluginsPath[name]}"`);
+  63:     } else {
+  64:       logger.success(`Loaded plugin "${type}" from "${pluginName}"`);
+  65:     }
+  66:   }
+  67: 
+  68:   return validator;
+
+### package/lib/plugins/utils.js lines 52-69
+
+  52: export async function loadPlugin({ cwd }, name, pluginsPath) {
+  53:   const basePath = pluginsPath[name]
+  54:     ? dirname(resolveFrom.silent(__dirname, pluginsPath[name]) || resolveFrom(cwd, pluginsPath[name]))
+  55:     : __dirname;
+  56: 
+  57:   if (isFunction(name)) {
+  58:     return name;
+  59:   }
+  60: 
+  61:   const file = resolveFrom.silent(basePath, name) || resolveFrom(cwd, name);
+  62:   const { default: cjsExport, ...esmNamedExports } = await import(`file://${file}`);
+  63: 
+  64:   if (cjsExport) {
+  65:     return cjsExport;
+  66:   }
+  67: 
+  68:   return esmNamedExports;
+  69: }
+
+### package/lib/plugins/index.js lines 88-153
+
+      88	  const pluginsConfig = await Object.entries(PLUGINS_DEFINITIONS).reduce(
+      89	    async (
+      90	      eventualPluginsConfigAccumulator,
+      91	      [type, { required, default: def, pipelineConfig, postprocess = identity, preprocess = identity }]
+      92	    ) => {
+      93	      let pluginOptions;
+      94	      const pluginsConfigAccumulator = await eventualPluginsConfigAccumulator;
+      95	
+      96	      if (isNil(options[type]) && def) {
+      97	        pluginOptions = def;
+      98	      } else {
+      99	        if (required && isNil(options[type])) {
+     100	          errors.push(getError("EMISSINGREQUIREDPLUGIN", { type }));
+     101	          return pluginsConfigAccumulator;
+     102	        }
+     103	
+     104	        // If an object is passed and the path is missing, merge it with step options
+     105	        if (isPlainObject(options[type]) && !options[type].path) {
+     106	          options[type] = castArray(plugins[type]).map((plugin) =>
+     107	            plugin ? [plugin[0], Object.assign(plugin[1], options[type])] : plugin
+     108	          );
+     109	        }
+     110	
+     111	        if (!validateStep({ required }, options[type])) {
+     112	          errors.push(getError("EPLUGINCONF", { type, required, pluginConf: options[type] }));
+     113	          return pluginsConfigAccumulator;
+     114	        }
+     115	
+     116	        pluginOptions = options[type];
+     117	      }
+     118	
+     119	      const steps = await Promise.all(
+     120	        castArray(pluginOptions).map(async (pluginOpt) =>
+     121	          normalize(
+     122	            { ...context, options: omit(options, Object.keys(PLUGINS_DEFINITIONS), "plugins") },
+     123	            type,
+     124	            pluginOpt,
+     125	            pluginsPath
+     126	          )
+     127	        )
+     128	      );
+     129	
+     130	      pluginsConfigAccumulator[type] = async (input) =>
+     131	        postprocess(
+     132	          await pipeline(
+     133	            steps,
+     134	            pipelineConfig && pipelineConfig(pluginsConfigAccumulator, logger)
+     135	          )(await preprocess(input)),
+     136	          input
+     137	        );
+     138	
+     139	      return pluginsConfigAccumulator;
+     140	    },
+     141	    plugins
+     142	  );
+     143	  if (errors.length > 0) {
+     144	    throw new AggregateError(errors);
+     145	  }
+     146	
+     147	  return pluginsConfig;
+     148	};
+
+### package/lib/definitions/plugins.js lines 9-107
+
+       9	export default {
+      10	  verifyConditions: {
+      11	    required: false,
+      12	    dryRun: true,
+      13	    pipelineConfig: () => ({ settleAll: true }),
+      14	  },
+      15	  analyzeCommits: {
+      16	    required: true,
+      17	    dryRun: true,
+      18	    outputValidator: (output) => !output || RELEASE_TYPE.includes(output),
+      19	    preprocess: ({ commits, ...inputs }) => ({
+      20	      ...inputs,
+      21	      commits: commits.filter((commit) => !/\[skip\s+release]|\[release\s+skip]/i.test(commit.message)),
+      22	    }),
+      23	    postprocess: (results) =>
+      24	      RELEASE_TYPE[
+      25	        results.reduce((highest, result) => {
+      26	          const typeIndex = RELEASE_TYPE.indexOf(result);
+      27	          return typeIndex > highest ? typeIndex : highest;
+      28	        }, -1)
+      29	      ],
+      30	  },
+      31	  verifyRelease: {
+      32	    required: false,
+      33	    dryRun: true,
+      34	    pipelineConfig: () => ({ settleAll: true }),
+      35	  },
+      36	  generateNotes: {
+      37	    required: false,
+      38	    dryRun: true,
+      39	    outputValidator: (output) => !output || isString(output),
+      40	    pipelineConfig: () => ({
+      41	      getNextInput: ({ nextRelease, ...context }, notes) => ({
+      42	        ...context,
+      43	        nextRelease: {
+      44	          ...nextRelease,
+      45	          notes: `${nextRelease.notes ? `${nextRelease.notes}${RELEASE_NOTES_SEPARATOR}` : ""}${notes}`,
+      46	        },
+      47	      }),
+      48	    }),
+      49	    postprocess: (results, { env }) => hideSensitive(env)(results.filter(Boolean).join(RELEASE_NOTES_SEPARATOR)),
+      50	  },
+      51	  prepare: {
+      52	    required: false,
+      53	    dryRun: false,
+      54	    pipelineConfig: ({ generateNotes }) => ({
+      55	      getNextInput: async (context) => {
+      56	        const newGitHead = await getGitHead({ cwd: context.cwd });
+      57	        // If previous prepare plugin has created a commit (gitHead changed)
+      58	        if (context.nextRelease.gitHead !== newGitHead) {
+      59	          context.nextRelease.gitHead = newGitHead;
+      60	          // Regenerate the release notes
+      61	          context.nextRelease.notes = await generateNotes(context);
+      62	        }
+      63	
+      64	        // Call the next prepare plugin with the updated `nextRelease`
+      65	        return context;
+      66	      },
+      67	    }),
+      68	  },
+      69	  publish: {
+      70	    required: false,
+      71	    dryRun: false,
+      72	    outputValidator: (output) => !output || isPlainObject(output),
+      73	    pipelineConfig: () => ({
+      74	      // Add `nextRelease` and plugin properties to published release
+      75	      transform: (release, step, { nextRelease }) => ({
+      76	        ...(release === false ? {} : nextRelease),
+      77	        ...release,
+      78	        ...step,
+      79	      }),
+      80	    }),
+      81	  },
+      82	  addChannel: {
+      83	    required: false,
+      84	    dryRun: false,
+      85	    outputValidator: (output) => !output || isPlainObject(output),
+      86	    pipelineConfig: () => ({
+      87	      // Add `nextRelease` and plugin properties to published release
+      88	      transform: (release, step, { nextRelease }) => ({
+      89	        ...(release === false ? {} : nextRelease),
+      90	        ...release,
+      91	        ...step,
+      92	      }),
+      93	    }),
+      94	  },
+      95	  success: {
+      96	    required: false,
+      97	    dryRun: false,
+      98	    pipelineConfig: () => ({ settleAll: true }),
+      99	    preprocess: ({ releases, env, ...inputs }) => ({ ...inputs, env, releases: hideSensitiveValues(env, releases) }),
+     100	  },
+     101	  fail: {
+     102	    required: false,
+     103	    dryRun: false,
+     104	    pipelineConfig: () => ({ settleAll: true }),
+     105	    preprocess: ({ errors, env, ...inputs }) => ({ ...inputs, env, errors: hideSensitiveValues(env, errors) }),
+     106	  },
+     107	};
+
+Note added during inventory: PLUGINS_DEFINITIONS contains no default plugin module for verifyConditions/prepare/publish/addChannel; only analyzeCommits has required:true and the separate commit-analyzer fallback shown above.
+
+Licensed under the PolyForm Noncommercial License 1.0.0 - see the LICENSE file in the project root for details.

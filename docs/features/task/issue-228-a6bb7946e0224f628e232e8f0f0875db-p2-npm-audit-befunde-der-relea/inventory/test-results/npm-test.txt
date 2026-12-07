@@ -1,0 +1,76 @@
+$ npm test
+
+> test
+> node --test "scripts/*.test.mjs"
+
+▶ parseReleaseAssets
+  ✔ parses semicolon-separated name:platform:runtimeIdentifier entries (0.7334ms)
+  ✔ rejects a missing or empty spec (0.2618ms)
+  ✔ rejects malformed entries (0.1183ms)
+✔ parseReleaseAssets (1.6129ms)
+▶ createUpdateManifest
+  ✔ writes an update.json entry per asset with url, sha256 and sizeBytes (3.7414ms)
+  ✔ fails when an expected asset file is missing (2.122ms)
+  ✔ fails when an expected asset file is empty (0.8392ms)
+  ✔ requires version, tag and repository (0.1592ms)
+✔ createUpdateManifest (7.0546ms)
+▶ writeUpdateManifest
+  ✔ writes the manifest as JSON to update.json (1.6889ms)
+✔ writeUpdateManifest (1.784ms)
+▶ buildReleaseAssets
+  ✔ returns the mandatory assets without iOS when signing is disabled (1.2933ms)
+  ✔ includes release-ios.ipa when signing is enabled (0.107ms)
+✔ buildReleaseAssets (1.921ms)
+▶ releaseAssetEnv
+  ✔ emits RELEASE_ASSETS, RELEASE_ASSET_PATHS and RELEASE_ASSET_FILES (0.1128ms)
+✔ releaseAssetEnv (0.1746ms)
+▶ emitReleaseAssetEnv
+  ✔ writes all env entries to the GITHUB_ENV file (1.8913ms)
+  ✔ throws when no GITHUB_ENV path is provided (0.268ms)
+✔ emitReleaseAssetEnv (2.249ms)
+▶ parseManualTag
+  ✔ returns the version without the leading v for a valid tag (0.5117ms)
+  ✔ rejects a tag without the leading v (0.2425ms)
+  ✔ rejects non-semver tag names (0.1069ms)
+  ✔ rejects empty or missing input (0.0822ms)
+✔ parseManualTag (1.4839ms)
+▶ classifyWorkflowRef
+  ✔ classifies a tag ref as manual release with version and tag (0.4979ms)
+  ✔ classifies a push to main as automatic release (0.0682ms)
+  ✔ rejects branches that are not release branches (0.0948ms)
+  ✔ rejects unsupported ref types (0.1208ms)
+✔ classifyWorkflowRef (0.9401ms)
+▶ releaseHasExpectedAsset
+  ✔ returns true when all expected assets are uploaded and non-empty (0.212ms)
+  ✔ returns false when an expected asset is missing (0.6369ms)
+  ✔ returns false when an expected asset is empty (0.1003ms)
+  ✔ returns false when an expected asset is not in uploaded state (0.0599ms)
+  ✔ returns false when the release has no assets at all (0.0417ms)
+  ✔ requires release-ios.ipa only when IOS_SIGNING_ENABLED is true (0.8736ms)
+✔ releaseHasExpectedAsset (2.0755ms)
+▶ semanticReleaseDryRunVersion
+  ✔ returns the announced version on a clean exit (0.2274ms)
+  ✔ returns null on a clean exit without a version announcement (0.0781ms)
+  ✔ throws with stderr context when semantic-release exits non-zero (0.1323ms)
+  ✔ throws when the semantic-release process could not be spawned (0.0953ms)
+✔ semanticReleaseDryRunVersion (0.6097ms)
+▶ repairIncompleteRelease
+  ✔ derives version and tag from a valid vX.Y.Z release tag (0.0762ms)
+  ✔ rejects a release tag that is not a valid vX.Y.Z tag instead of corrupting the version (0.071ms)
+✔ repairIncompleteRelease (0.1923ms)
+▶ incompleteReleases (prerelease guard, template 11.1)
+  ✔ never selects a prerelease for repair, even when it has no assets (0.0997ms)
+  ✔ selects stable releases that are missing expected assets (0.0562ms)
+  ✔ keeps the API order so the caller can pick the oldest incomplete release (0.0652ms)
+✔ incompleteReleases (prerelease guard, template 11.1) (0.2799ms)
+ℹ tests 36
+ℹ suites 12
+ℹ pass 36
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 74.9335
+exit-code=0
+
+Licensed under the PolyForm Noncommercial License 1.0.0 - see the LICENSE file in the project root for details.

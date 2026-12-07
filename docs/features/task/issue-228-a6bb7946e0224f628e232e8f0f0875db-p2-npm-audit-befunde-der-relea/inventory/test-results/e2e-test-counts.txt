@@ -1,0 +1,15 @@
+date=2026-12-07T05:56:45+01:00
+facts=40
+e2e-traits=32
+osinterface-attrs=40
+--- facts without E2E trait context ---
+src\Reporter.E2ETests\E2EProcessGuardTests.cs:25:KillAndWaitAsync_UnassociatedProcess_DoesNotThrow
+src\Reporter.E2ETests\E2EProcessGuardTests.cs:40:KillAndWaitAsync_NonexistentProcessId_ConfirmsExit
+src\Reporter.E2ETests\E2EProcessGuardTests.cs:54:KillAndWaitAsync_ExitedProcess_ConfirmsExit
+src\Reporter.E2ETests\E2EProcessGuardTests.cs:70:KillAndWaitAsync_RunningProcessTree_KillsAndConfirmsExit
+src\Reporter.E2ETests\E2EProcessGuardTests.cs:88:TrackProcess_UnassociatedProcess_DoesNotThrow
+src\Reporter.E2ETests\E2EProcessGuardTests.cs:103:TryDeleteDirectoryAsync_ExistingDirectory_RemovesIt
+src\Reporter.E2ETests\E2EProcessGuardTests.cs:119:TryDeleteDirectoryAsync_MissingDirectory_DoesNotThrow
+src\Reporter.E2ETests\E2EProcessGuardTests.cs:135:TryDeleteDirectoryAsync_BrieflyLockedFile_RetriesAndRemoves
+
+Licensed under the PolyForm Noncommercial License 1.0.0 - see the LICENSE file in the project root for details.

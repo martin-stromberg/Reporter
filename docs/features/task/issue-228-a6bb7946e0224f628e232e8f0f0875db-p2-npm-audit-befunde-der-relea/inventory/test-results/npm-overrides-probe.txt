@@ -1,0 +1,100 @@
+date=2026-12-07T06:12:23+01:00
+tmpdir=temporary-mktemp-directory-removed-after-run
+$ npm install --package-lock-only --ignore-scripts
+npm warn EBADENGINE Unsupported engine {
+npm warn EBADENGINE   package: 'semantic-release@26.0.1',
+npm warn EBADENGINE   required: { node: '>=26.13' },
+npm warn EBADENGINE   current: { node: 'v24.15.0', npm: '11.10.0' }
+npm warn EBADENGINE }
+npm warn EBADENGINE Unsupported engine {
+npm warn EBADENGINE   package: '@semantic-release/core@1.0.0',
+npm warn EBADENGINE   required: { node: '>=26.13' },
+npm warn EBADENGINE   current: { node: 'v24.15.0', npm: '11.10.0' }
+npm warn EBADENGINE }
+
+up to date, audited 452 packages in 7s
+
+103 packages are looking for funding
+  run `npm fund` for details
+
+14 vulnerabilities (7 moderate, 6 high, 1 critical)
+
+To address issues that do not require attention, run:
+  npm audit fix
+
+To address all issues (including breaking changes), run:
+  npm audit fix --force
+
+Run `npm audit` for details.
+install-exit=0
+--- lock key entries ---
+node_modules/@semantic-release/npm {'version': '13.2.0', 'inBundle': None, 'dev': True, 'dependencies': {'@actions/core': '^3.0.0', '@semantic-release/error': '^4.0.0', 'aggregate-error': '^5.0.0', 'env-ci': '^11.2.0', 'execa': '^9.0.0', 'fs-extra': '^11.0.0', 'lodash-es': '^4.17.21', 'nerf-dart': '^1.0.0', 'normalize-url': '^9.0.0', 'npm': '^11.6.2', 'rc': '^1.2.8', 'read-pkg': '^10.0.0', 'registry-auth-token': '^5.0.0', 'semver': '^7.1.2', 'tempy': '^3.0.0'}}
+node_modules/npm {'version': '11.10.0', 'inBundle': None, 'dev': True, 'dependencies': {'@isaacs/string-locale-compare': '^1.1.0', '@npmcli/arborist': '^9.3.0', '@npmcli/config': '^10.7.0', '@npmcli/fs': '^5.0.0', '@npmcli/map-workspaces': '^5.0.3', '@npmcli/metavuln-calculator': '^9.0.3', '@npmcli/package-json': '^7.0.4', '@npmcli/promise-spawn': '^9.0.1', '@npmcli/redact': '^4.0.0', '@npmcli/run-script': '^10.0.3', '@sigstore/tuf': '^4.0.1', 'abbrev': '^4.0.0', 'archy': '~1.0.0', 'cacache': '^20.0.3', 'chalk': '^5.6.2', 'ci-info': '^4.4.0', 'cli-columns': '^4.0.0', 'fastest-levenshtein': '^1.0.16', 'fs-minipass': '^3.0.3', 'glob': '^13.0.2', 'graceful-fs': '^4.2.11', 'hosted-git-info': '^9.0.2', 'ini': '^6.0.0', 'init-package-json': '^8.2.4', 'is-cidr': '^6.0.3', 'json-parse-even-better-errors': '^5.0.0', 'libnpmaccess': '^10.0.3', 'libnpmdiff': '^8.1.1', 'libnpmexec': '^10.2.1', 'libnpmfund': '^7.0.15', 'libnpmorg': '^8.0.1', 'libnpmpack': '^9.1.1', 'libnpmpublish': '^11.1.3', 'libnpmsearch': '^9.0.1', 'libnpmteam': '^8.0.2', 'libnpmversion': '^8.0.3', 'make-fetch-happen': '^15.0.3', 'minimatch': '^10.1.1', 'minipass': '^7.1.1', 'minipass-pipeline': '^1.2.4', 'ms': '^2.1.2', 'node-gyp': '^12.2.0', 'nopt': '^9.0.0', 'npm-audit-report': '^7.0.0', 'npm-install-checks': '^8.0.0', 'npm-package-arg': '^13.0.2', 'npm-pick-manifest': '^11.0.3', 'npm-profile': '^12.0.1', 'npm-registry-fetch': '^19.1.1', 'npm-user-validate': '^4.0.0', 'p-map': '^7.0.4', 'pacote': '^21.3.1', 'parse-conflict-json': '^5.0.1', 'proc-log': '^6.1.0', 'qrcode-terminal': '^0.12.0', 'read': '^5.0.1', 'semver': '^7.7.4', 'spdx-expression-parse': '^4.0.0', 'ssri': '^13.0.1', 'supports-color': '^10.2.2', 'tar': '^7.5.7', 'text-table': '~0.2.0', 'tiny-relative-date': '^2.0.2', 'treeverse': '^3.0.0', 'validate-npm-package-name': '^7.0.2', 'which': '^6.0.1'}}
+node_modules/npm/node_modules/tar {'version': '7.5.7', 'inBundle': True, 'dev': True, 'dependencies': {'@isaacs/fs-minipass': '^4.0.0', 'chownr': '^3.0.0', 'minipass': '^7.1.2', 'minizlib': '^3.1.0', 'yallist': '^5.0.0'}}
+node_modules/npm/node_modules/glob {'version': '13.0.2', 'inBundle': True, 'dev': True, 'dependencies': {'minimatch': '^10.1.2', 'minipass': '^7.1.2', 'path-scurry': '^2.0.0'}}
+node_modules/npm/node_modules/minimatch {'version': '10.1.2', 'inBundle': True, 'dev': True, 'dependencies': {'@isaacs/brace-expansion': '^5.0.1'}}
+node_modules/tar MISSING
+node_modules/glob MISSING
+node_modules/minimatch MISSING
+--- npm ls chain ---
+override-probe@ C:\Users\Martin\AppData\Local\Temp\tmp.kQ0JIKmbLg
+`-- semantic-release@26.0.1
+  `-- @semantic-release/npm@13.2.0
+    `-- npm@11.10.0 overridden
+      +-- @npmcli/arborist@9.3.0
+      | `-- minimatch@10.1.2 deduped
+      +-- @npmcli/map-workspaces@5.0.3
+      | +-- glob@13.0.2 deduped
+      | `-- minimatch@10.1.2 deduped
+      +-- @npmcli/package-json@7.0.4
+      | `-- glob@13.0.2 deduped
+      +-- @sigstore/tuf@4.0.1
+      | `-- tuf-js@4.1.0
+      |   `-- @tufjs/models@4.1.0
+      |     `-- minimatch@10.1.2 deduped
+      +-- cacache@20.0.3
+      | `-- glob@13.0.2 deduped
+      +-- glob@13.0.2
+      | `-- minimatch@10.1.2 deduped
+      +-- libnpmdiff@8.1.1
+      | +-- minimatch@10.1.2 deduped
+      | `-- tar@7.5.7 deduped
+      +-- minimatch@10.1.2
+      +-- node-gyp@12.2.0
+      | `-- tar@7.5.7 deduped
+      +-- pacote@21.3.1
+      | +-- npm-packlist@10.0.3
+      | | `-- ignore-walk@8.0.0
+      | |   `-- minimatch@10.1.2 deduped
+      | `-- tar@7.5.7 deduped
+      `-- tar@7.5.7
+ls-exit=0
+--- npm audit high (tail) ---
+node-tar: Symlink linkpath escape check is lexical: '..' after an in-archive symlink creates symlinks outside the extraction directory - https://github.com/advisories/GHSA-gvrf-jx37-rjv5
+node-tar: Symlink target escapes the extraction directory through an in-archive symlink chain - https://github.com/advisories/GHSA-4pf9-5fpx-xmr6
+node-tar: Symlink containment bypass via chained symlinks lets tar.x() create links that resolve outside the extraction directory (regression since 7.5.5) - https://github.com/advisories/GHSA-3wwj-8j6r-q339
+node-tar: Incomplete NUL-byte truncation in ustar, GNU, and PAX names causes name differentials and async crashes - https://github.com/advisories/GHSA-wpwg-r92p-fjjh
+node-tar parses PAX extended headers by newline-splitting instead of length-delimiting, causing record dropping and forged-field injection - https://github.com/advisories/GHSA-rgjp-p5j7-w36x
+node-tar: Archive framing differential from PAX size still being applied to GNU/PAX meta entries via ReadEntry and related size/precedence inconsistencies - https://github.com/advisories/GHSA-qv2w-fc3h-pm27
+node-tar: ReadEntry pending PAX size reapplication permits metadata-body file smuggling  - https://github.com/advisories/GHSA-p96f-8xj2-g85p
+node-tar: Newline injection in PAX extended-header records enables entry-attribute forgery (path overwrite → npm postinstall RCE on Windows) - https://github.com/advisories/GHSA-mpg7-vg3p-wc3m
+node-tar: Global PAX extended header injects attacker-controlled linkpath into tar.Parser entries, bypassing strict-mode validation - https://github.com/advisories/GHSA-ffhw-4r4q-5cwv
+node-tar: A small archive exhausts memory or CPU through path-reservation bookkeeping - https://github.com/advisories/GHSA-7c32-79xj-j3jp
+node-tar: Non-finite PAX size (Infinity) bypasses validation, causing extraction entry loss and an uncaught exception when re-packing - https://github.com/advisories/GHSA-ph3c-p786-j4rp
+node-tar PathReservations.getDirs() quadratic memory amplification via unbounded symlink linkpath depth — uncatchable OOM process kill - https://github.com/advisories/GHSA-xm6h-2993-3ch9
+node-tar: Decompression within the ratio limit is buffered in memory without backpressure, and zero-size entries queue without bound - https://github.com/advisories/GHSA-9hmx-4f52-v64x
+node-tar: Denial of service via unbounded memory allocation bypassing maxDecompressionRatio - https://github.com/advisories/GHSA-9239-v992-p74f
+fix available via `npm audit fix --force`
+Will install semantic-release@21.1.2, which is a breaking change
+node_modules/npm/node_modules/tar
+
+14 vulnerabilities (7 moderate, 6 high, 1 critical)
+
+To address issues that do not require attention, run:
+  npm audit fix
+
+To address all issues (including breaking changes), run:
+  npm audit fix --force
+audit-exit=1
+
+Licensed under the PolyForm Noncommercial License 1.0.0 - see the LICENSE file in the project root for details.

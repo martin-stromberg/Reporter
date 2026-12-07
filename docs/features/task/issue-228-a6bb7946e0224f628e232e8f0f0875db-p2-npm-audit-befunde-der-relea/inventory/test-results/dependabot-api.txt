@@ -1,0 +1,92 @@
+$ gh api repos/martin-stromberg/Reporter/vulnerability-alerts --include
+HTTP/2.0 404 Not Found
+Access-Control-Allow-Origin: *
+Access-Control-Expose-Headers: ETag, Link, Location, Retry-After, X-GitHub-OTP, X-RateLimit-Limit, X-RateLimit-Remaining, X-RateLimit-Used, X-RateLimit-Resource, X-RateLimit-Reset, X-OAuth-Scopes, X-Accepted-OAuth-Scopes, X-Poll-Interval, X-GitHub-Media-Type, X-GitHub-SSO, X-GitHub-Request-Id, Deprecation, Sunset, Warning
+Content-Security-Policy: default-src 'none'
+Content-Type: application/json; charset=utf-8
+Date: Mon, 07 Dec 2026 04:41:37 GMT
+Github-Authentication-Token-Expiration: 2027-03-01 19:49:31 UTC
+Referrer-Policy: origin-when-cross-origin, strict-origin-when-cross-origin
+Server: github.com
+Strict-Transport-Security: max-age=31536000; includeSubdomains; preload
+Vary: Accept-Encoding, Accept, X-Requested-With
+X-Accepted-Oauth-Scopes: repo
+X-Content-Type-Options: nosniff
+X-Frame-Options: deny
+X-Github-Api-Version-Selected: 2022-11-28
+X-Github-Edge-Region: fra
+X-Github-Media-Type: github.v3; format=json
+X-Github-Request-Id: DDBB:175F:3E29CA:5B5866:6B163901
+X-Oauth-Scopes: admin:org_hook, admin:public_key, admin:repo_hook, audit_log, codespace, delete:packages, notifications, project, repo, workflow, write:packages
+X-Ratelimit-Limit: 5000
+X-Ratelimit-Remaining: 4435
+X-Ratelimit-Reset: 1796620305
+X-Ratelimit-Resource: core
+X-Ratelimit-Used: 565
+X-Xss-Protection: 0
+
+{"message":"Not Found","documentation_url":"https://docs.github.com/rest/repos/repos#check-if-vulnerability-alerts-are-enabled-for-a-repository","status":"404"}gh: Not Found (HTTP 404)
+exit-code=1
+
+$ gh api repos/martin-stromberg/Reporter/automated-security-fixes --include
+HTTP/2.0 404 Not Found
+Access-Control-Allow-Origin: *
+Access-Control-Expose-Headers: ETag, Link, Location, Retry-After, X-GitHub-OTP, X-RateLimit-Limit, X-RateLimit-Remaining, X-RateLimit-Used, X-RateLimit-Resource, X-RateLimit-Reset, X-OAuth-Scopes, X-Accepted-OAuth-Scopes, X-Poll-Interval, X-GitHub-Media-Type, X-GitHub-SSO, X-GitHub-Request-Id, Deprecation, Sunset, Warning
+Content-Security-Policy: default-src 'none'
+Content-Type: application/json; charset=utf-8
+Date: Mon, 07 Dec 2026 04:41:37 GMT
+Github-Authentication-Token-Expiration: 2027-03-01 19:49:31 UTC
+Referrer-Policy: origin-when-cross-origin, strict-origin-when-cross-origin
+Server: github.com
+Strict-Transport-Security: max-age=31536000; includeSubdomains; preload
+Vary: Accept-Encoding, Accept, X-Requested-With
+X-Accepted-Oauth-Scopes: repo
+X-Content-Type-Options: nosniff
+X-Frame-Options: deny
+X-Github-Api-Version-Selected: 2022-11-28
+X-Github-Edge-Region: fra
+X-Github-Media-Type: github.v3; format=json
+X-Github-Request-Id: DDBC:2FA447:2071E470:2EDB22CF:6B163901
+X-Oauth-Scopes: admin:org_hook, admin:public_key, admin:repo_hook, audit_log, codespace, delete:packages, notifications, project, repo, workflow, write:packages
+X-Ratelimit-Limit: 5000
+X-Ratelimit-Remaining: 4434
+X-Ratelimit-Reset: 1796620305
+X-Ratelimit-Resource: core
+X-Ratelimit-Used: 566
+X-Xss-Protection: 0
+
+{"message":"Not Found","documentation_url":"https://docs.github.com/rest/repos/repos#check-if-dependabot-security-updates-are-enabled-for-a-repository","status":"404"}gh: Not Found (HTTP 404)
+exit-code=1
+
+$ gh api "repos/martin-stromberg/Reporter/dependabot/alerts?per_page=100" --include
+HTTP/2.0 403 Forbidden
+Access-Control-Allow-Origin: *
+Access-Control-Expose-Headers: ETag, Link, Location, Retry-After, X-GitHub-OTP, X-RateLimit-Limit, X-RateLimit-Remaining, X-RateLimit-Used, X-RateLimit-Resource, X-RateLimit-Reset, X-OAuth-Scopes, X-Accepted-OAuth-Scopes, X-Poll-Interval, X-GitHub-Media-Type, X-GitHub-SSO, X-GitHub-Request-Id, Deprecation, Sunset, Warning
+Content-Security-Policy: default-src 'none'
+Content-Type: application/json; charset=utf-8
+Date: Mon, 07 Dec 2026 04:41:38 GMT
+Github-Authentication-Token-Expiration: 2027-03-01 19:49:31 UTC
+Referrer-Policy: origin-when-cross-origin, strict-origin-when-cross-origin
+Server: github.com
+Strict-Transport-Security: max-age=31536000; includeSubdomains; preload
+Vary: Accept-Encoding, Accept, X-Requested-With
+X-Accepted-Oauth-Scopes: admin:repo_hook, delete_repo, read:repo_hook, repo, repo:invite, repo:status, repo_deployment, security_events, write:repo_hook
+X-Content-Type-Options: nosniff
+X-Frame-Options: deny
+X-Github-Api-Version-Selected: 2022-11-28
+X-Github-Edge-Region: fra
+X-Github-Media-Type: github.v3; format=json
+X-Github-Request-Id: DDBD:1780:25658EE:368F975:6B163902
+X-Oauth-Scopes: admin:org_hook, admin:public_key, admin:repo_hook, audit_log, codespace, delete:packages, notifications, project, repo, workflow, write:packages
+X-Ratelimit-Limit: 5000
+X-Ratelimit-Remaining: 4433
+X-Ratelimit-Reset: 1796620305
+X-Ratelimit-Resource: core
+X-Ratelimit-Used: 567
+X-Xss-Protection: 0
+
+{"message":"Dependabot alerts are disabled for this repository.","documentation_url":"https://docs.github.com/rest/dependabot/alerts#list-dependabot-alerts-for-a-repository","status":"403"}gh: Dependabot alerts are disabled for this repository. (HTTP 403)
+gh: This API operation needs the "delete_repo" scope. To request it, run:  gh auth refresh -h github.com -s delete_repo
+exit-code=1
+
+Licensed under the PolyForm Noncommercial License 1.0.0 - see the LICENSE file in the project root for details.

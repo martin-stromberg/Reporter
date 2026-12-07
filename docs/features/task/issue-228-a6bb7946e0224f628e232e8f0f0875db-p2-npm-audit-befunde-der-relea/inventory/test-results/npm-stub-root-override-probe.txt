@@ -1,0 +1,36 @@
+date=2026-12-07T06:13:52+01:00
+inventory-only probe: direct local file stub plus $@semantic-release/npm override; the repository was not changed
+npm warn EBADENGINE Unsupported engine {
+npm warn EBADENGINE   package: 'semantic-release@26.0.1',
+npm warn EBADENGINE   required: { node: '>=26.13' },
+npm warn EBADENGINE   current: { node: 'v24.15.0', npm: '11.10.0' }
+npm warn EBADENGINE }
+npm warn EBADENGINE Unsupported engine {
+npm warn EBADENGINE   package: '@semantic-release/core@1.0.0',
+npm warn EBADENGINE   required: { node: '>=26.13' },
+npm warn EBADENGINE   current: { node: 'v24.15.0', npm: '11.10.0' }
+npm warn EBADENGINE }
+
+up to date, audited 260 packages in 1s
+
+82 packages are looking for funding
+  run `npm fund` for details
+
+found 0 vulnerabilities
+install-exit=0
+--- lock key entries ---
+node_modules/@semantic-release/npm {'version': None, 'resolved': 'stubs/semantic-release-npm', 'link': True, 'dev': None, 'dependencies': None}
+node_modules/npm MISSING
+stubs/semantic-release-npm {'version': '14.0.0-beta.2', 'resolved': None, 'link': None, 'dev': True, 'dependencies': None}
+npm-package-present False
+--- npm ls chain ---
+stub-override-probe@ C:\Users\Martin\AppData\Local\Temp\tmp.xfaLI0NXwb
++-- @semantic-release/npm@14.0.0-beta.2 -> .\stubs\semantic-release-npm
+`-- semantic-release@26.0.1
+  `-- @semantic-release/npm@14.0.0-beta.2 deduped -> .\stubs\semantic-release-npm
+ls-exit=0
+--- npm audit high ---
+found 0 vulnerabilities
+audit-exit=0
+
+Licensed under the PolyForm Noncommercial License 1.0.0 - see the LICENSE file in the project root for details.

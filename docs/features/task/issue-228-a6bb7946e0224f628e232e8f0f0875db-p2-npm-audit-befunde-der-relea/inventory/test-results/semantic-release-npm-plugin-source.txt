@@ -1,0 +1,227 @@
+## @semantic-release/npm@14.0.0-beta.2
+Tarball: https://registry.npmjs.org/@semantic-release/npm/-/npm-14.0.0-beta.2.tgz
+
+### package/index.js lines 1-15
+
+   1: import { castArray, defaultTo } from "lodash-es";
+   2: import AggregateError from "aggregate-error";
+   3: import { temporaryFile } from "tempy";
+   4: import getPkg from "./lib/get-pkg.js";
+   5: import verifyNpmConfig from "./lib/verify-config.js";
+   6: import verifyNpmAuth from "./lib/verify-auth.js";
+   7: import addChannelNpm from "./lib/add-channel.js";
+   8: import prepareNpm from "./lib/prepare.js";
+   9: import publishNpm from "./lib/publish.js";
+  10: 
+  11: let verified;
+  12: let prepared;
+  13: const npmrc = temporaryFile({ name: ".npmrc" });
+  14: 
+  15: export async function verifyConditions(pluginConfig, context) {
+
+### package/index.js lines 57-90
+
+  57:   }
+  58: 
+  59:   if (errors.length > 0) {
+  60:     throw new AggregateError(errors);
+  61:   }
+  62: 
+  63:   await prepareNpm(npmrc, pluginConfig, context);
+  64:   prepared = true;
+  65: }
+  66: 
+  67: export async function publish(pluginConfig, context) {
+  68:   let pkg;
+  69:   const errors = verified ? [] : verifyNpmConfig(pluginConfig);
+  70: 
+  71:   try {
+  72:     // Reload package.json in case a previous external step updated it
+  73:     pkg = await getPkg(pluginConfig, context);
+  74:     if (!verified && pluginConfig.npmPublish !== false && pkg.private !== true) {
+  75:       await verifyNpmAuth(npmrc, pkg, pluginConfig, context);
+  76:     }
+  77:   } catch (error) {
+  78:     errors.push(...error.errors);
+  79:   }
+  80: 
+  81:   if (errors.length > 0) {
+  82:     throw new AggregateError(errors);
+  83:   }
+  84: 
+  85:   if (!prepared) {
+  86:     await prepareNpm(npmrc, pluginConfig, context);
+  87:   }
+  88: 
+  89:   return publishNpm(npmrc, pluginConfig, pkg, context);
+  90: }
+
+### package/lib/prepare.js lines 1-41
+
+   1: import path from "path";
+   2: import { move } from "fs-extra";
+   3: import { execa } from "execa";
+   4: 
+   5: export default async function (
+   6:   npmrc,
+   7:   { tarballDir, pkgRoot },
+   8:   { cwd, env, stdout, stderr, nextRelease: { version }, logger }
+   9: ) {
+  10:   const basePath = pkgRoot ? path.resolve(cwd, pkgRoot) : cwd;
+  11: 
+  12:   logger.log("Write version %s to package.json in %s", version, basePath);
+  13: 
+  14:   const versionResult = execa(
+  15:     "npm",
+  16:     ["version", version, "--userconfig", npmrc, "--no-git-tag-version", "--allow-same-version"],
+  17:     {
+  18:       cwd: basePath,
+  19:       env,
+  20:       preferLocal: true,
+  21:     }
+  22:   );
+  23:   versionResult.stdout.pipe(stdout, { end: false });
+  24:   versionResult.stderr.pipe(stderr, { end: false });
+  25: 
+  26:   await versionResult;
+  27: 
+  28:   if (tarballDir) {
+  29:     logger.log("Creating npm package version %s", version);
+  30:     const packResult = execa("npm", ["pack", basePath, "--userconfig", npmrc], { cwd, env, preferLocal: true });
+  31:     packResult.stdout.pipe(stdout, { end: false });
+  32:     packResult.stderr.pipe(stderr, { end: false });
+  33: 
+  34:     const tarball = (await packResult).stdout.split("\n").pop();
+  35:     const tarballSource = path.resolve(cwd, tarball);
+  36:     const tarballDestination = path.resolve(cwd, tarballDir.trim(), tarball);
+  37: 
+  38:     // Only move the tarball if we need to
+  39:     // Fixes: https://github.com/semantic-release/npm/issues/169
+  40:     if (tarballSource !== tarballDestination) {
+  41:       await move(tarballSource, tarballDestination);
+
+### package/lib/publish.js lines 1-39
+
+   1: import path from "path";
+   2: import { execa } from "execa";
+   3: import getRegistry from "./get-registry.js";
+   4: import getChannel from "./get-channel.js";
+   5: import getReleaseInfo from "./get-release-info.js";
+   6: 
+   7: export default async function (npmrc, { npmPublish, pkgRoot }, pkg, context) {
+   8:   const {
+   9:     cwd,
+  10:     env,
+  11:     stdout,
+  12:     stderr,
+  13:     nextRelease: { version, channel },
+  14:     logger,
+  15:   } = context;
+  16: 
+  17:   if (npmPublish !== false && pkg.private !== true) {
+  18:     const basePath = pkgRoot ? path.resolve(cwd, pkgRoot) : cwd;
+  19:     const registry = getRegistry(pkg, context);
+  20:     const distTag = getChannel(channel);
+  21: 
+  22:     logger.log(`Publishing version ${version} to npm registry on dist-tag ${distTag}`);
+  23:     const result = execa(
+  24:       "npm",
+  25:       ["publish", basePath, "--userconfig", npmrc, "--tag", distTag, "--registry", registry],
+  26:       { cwd, env, preferLocal: true }
+  27:     );
+  28:     result.stdout.pipe(stdout, { end: false });
+  29:     result.stderr.pipe(stderr, { end: false });
+  30:     await result;
+  31: 
+  32:     logger.log(`Published ${pkg.name}@${version} to dist-tag @${distTag} on ${registry}`);
+  33: 
+  34:     return getReleaseInfo(pkg, context, distTag, registry);
+  35:   }
+  36: 
+  37:   logger.log(
+  38:     `Skip publishing to npm registry as ${npmPublish === false ? "npmPublish" : "package.json's private property"} is ${
+  39:       npmPublish !== false
+
+### package/lib/verify-auth.js lines 15-31
+
+  15: async function verifyAuthContextAgainstRegistry(npmrc, registry, context) {
+  16:   const {
+  17:     cwd,
+  18:     env: { DEFAULT_NPM_REGISTRY = OFFICIAL_REGISTRY, ...env },
+  19:     stdout,
+  20:     stderr,
+  21:   } = context;
+  22: 
+  23:   try {
+  24:     const whoamiResult = execa("npm", ["whoami", "--userconfig", npmrc, "--registry", registry], {
+  25:       cwd,
+  26:       env,
+  27:       preferLocal: true,
+  28:     });
+  29: 
+  30:     whoamiResult.stdout.pipe(stdout, { end: false });
+  31:     whoamiResult.stderr.pipe(stderr, { end: false });
+
+### package/lib/verify-auth.js lines 39-70
+
+  39: async function attemptPublishDryRun(npmrc, registry, context, pkgRoot) {
+  40:   const {
+  41:     cwd,
+  42:     env: { DEFAULT_NPM_REGISTRY = OFFICIAL_REGISTRY, ...env },
+  43:     stdout,
+  44:     stderr,
+  45:   } = context;
+  46:   const basePath = pkgRoot ? path.resolve(cwd, pkgRoot) : cwd;
+  47: 
+  48:   const publishDryRunResult = execa(
+  49:     "npm",
+  50:     [
+  51:       "publish",
+  52:       basePath,
+  53:       "--dry-run",
+  54:       "--tag=semantic-release-auth-check",
+  55:       "--userconfig",
+  56:       npmrc,
+  57:       "--registry",
+  58:       registry,
+  59:     ],
+  60:     { cwd, env, preferLocal: true, lines: true }
+  61:   );
+  62: 
+  63:   publishDryRunResult.stdout.pipe(stdout, { end: false });
+  64:   publishDryRunResult.stderr.pipe(stderr, { end: false });
+  65: 
+  66:   (await publishDryRunResult).stderr.forEach((line) => {
+  67:     if (line.includes("This command requires you to be logged in to ")) {
+  68:       throw new AggregateError([getError("EINVALIDNPMAUTH", { registry })]);
+  69:     }
+  70:   });
+
+### package/lib/add-channel.js lines 16-39
+
+  16:   if (npmPublish !== false && pkg.private !== true) {
+  17:     const registry = getRegistry(pkg, context);
+  18:     const distTag = getChannel(channel);
+  19: 
+  20:     logger.log(`Adding version ${version} to npm registry on dist-tag ${distTag}`);
+  21:     const result = execa(
+  22:       "npm",
+  23:       ["dist-tag", "add", `${pkg.name}@${version}`, distTag, "--userconfig", npmrc, "--registry", registry],
+  24:       {
+  25:         cwd,
+  26:         env,
+  27:         preferLocal: true,
+  28:       }
+  29:     );
+  30:     result.stdout.pipe(stdout, { end: false });
+  31:     result.stderr.pipe(stderr, { end: false });
+  32:     await result;
+  33: 
+  34:     logger.log(`Added ${pkg.name}@${version} to dist-tag @${distTag} on ${registry}`);
+  35: 
+  36:     return getReleaseInfo(pkg, context, distTag, registry);
+  37:   }
+  38: 
+  39:   logger.log(
+
+Licensed under the PolyForm Noncommercial License 1.0.0 - see the LICENSE file in the project root for details.
