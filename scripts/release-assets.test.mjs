@@ -57,7 +57,7 @@ describe("emitReleaseAssetEnv", () => {
 
   test("throws when no GITHUB_ENV path is provided", () => {
     assert.throws(
-      () => emitReleaseAssetEnv({ iosSigningEnabled: false, githubEnv: undefined }),
+      () => emitReleaseAssetEnv({ iosSigningEnabled: false, githubEnv: "" }),
       /GITHUB_ENV is not set/
     );
   });
