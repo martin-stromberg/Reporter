@@ -19,16 +19,17 @@ Prüft, ob der Head-Commit ein reiner Backmerge von `main` ist, und setzt den Ou
 - `git fetch origin main:refs/remotes/origin/main --no-tags`, dann Vergleich aller Parents von `HEAD` (`git show -s --format=%P`) mit `origin/main` → Treffer = Backmerge.
 - Andernfalls `git diff --quiet origin/main HEAD` → identischer Baum = Backmerge.
 
-### 2. Quality Gates (`static-checks`, `build-and-test`, `windows-latest`)
+### 2. Quality Gates (`static-checks`, `build-and-test`, `release-toolchain`)
 
-Beide Jobs hängen an `needs: detect-backmerge` mit `if: is_backmerge != 'true'` und laufen parallel. Beide setzen `IncludeIosTarget: false` und `IncludeAndroidTarget: false` als Umgebungsvariablen.
+Die Jobs hängen an `needs: detect-backmerge` mit `if: is_backmerge != 'true'` und laufen parallel. `static-checks` und `build-and-test` (`windows-latest`) setzen `IncludeIosTarget: false` und `IncludeAndroidTarget: false` als Umgebungsvariablen.
 
 - `static-checks` (Anzeigename `static checks`): `dotnet workload restore Reporter.sln`, `dotnet restore Reporter.sln -r win-x64`, `dotnet format --verify-no-changes --severity error`, Composite Action `./.github/actions/security-scan` (Artifact `vulnerable-packages-staging`), Static-Analysis-Build `dotnet build -c Release -p:TreatWarningsAsErrors=true`. Die Composite Action führt zwei Gate-Prüfungen aus: `dotnet list package --vulnerable --include-transitive` für NuGet (jeder gemeldete Befund schlägt fehl) und `npm audit --package-lock-only --audit-level=high` gegen `package-lock.json` (schlägt ab Severity `high`/`critical` fehl; moderate Befunde werden nur gemeldet). Beide Reports (`vulnerable-packages.txt`, `npm-audit.txt`) landen im Scan-Artefakt — auch im Fehlerfall (`if: always()`).
 - `build-and-test` (Anzeigename `build & test`): Build `Release`, `dotnet test --project src/Reporter.Tests/Reporter.Tests.csproj` im MTP-Modus (`global.json` → `test.runner: Microsoft.Testing.Platform`) mit coverlet.MTP `--coverlet --coverlet-output-format cobertura` (Include `[Reporter.*]*`, Exclude `[*]Reporter.Data.Migrations.*`) und `--report-trx`, ReportGenerator `5.5.11` auf `**/coverage.cobertura*.xml`, Coverage-Gate 70 % (awk-Vergleich auf `coverage-report/Summary.txt`), Artefakt-Uploads `coverage-report-staging` und `test-results-staging` (Retention 14 Tage, `if: always()`).
+- `release-toolchain` (Anzeigename `release toolchain`, `ubuntu-latest`): Frischinstallations- und Regressionsschutz für die npm-Release-Toolchain. Ablauf: `actions/setup-node` mit `node-version: '>=26.13 <27'` (identisch zum `version`-Job) → `npm ci` aus dem frischen Checkout ohne `node_modules` → `npm test` (Node-Tests in `scripts/*.test.mjs`, darunter `release-toolchain.test.mjs` mit den Toolchain-Invarianten) → `node scripts/verify-release-toolchain-install.mjs` (prüft den real installierten Graphen: `@semantic-release/npm` ist das Repository-Shim, `node_modules/npm` und die gebündelten `tar`/`glob`/`minimatch`-Pfade fehlen, `npm ls --all` ohne `ELSPROBLEMS`/`invalid`). Hintergrund siehe [npm-Toolchain-Shim](#npm-toolchain-shim-semantic-releasenpm).
 
 ### 3. Versionsermittlung (`version`, `ubuntu-latest`)
 
-`needs: [detect-backmerge, static-checks, build-and-test]`, `if: is_backmerge != 'true'`. Der Job läuft unter demselben `node-version`-Pin `'>=26.13 <27'` wie die `resolve`-/`publish`-Jobs in `release.yml` (Untergrenze aus den `engines` von `semantic-release@26`).
+`needs: [detect-backmerge, static-checks, build-and-test, release-toolchain]`, `if: is_backmerge != 'true'` — der erste semantic-release-Dry-Run startet erst nach erfolgreicher Toolchain-Prüfung. Der Job läuft unter demselben `node-version`-Pin `'>=26.13 <27'` wie die `resolve`-/`publish`-Jobs in `release.yml` (Untergrenze aus den `engines` von `semantic-release@26`).
 
 - `npx semantic-release --dry-run --no-ci --branches staging` mit `RESOLVE_DRY_RUN: 'true'` (schaltet `release.config.js` auf die Dry-Run-Pluginliste um) → Regex `the next release version is (X.Y.Z…)` → Outputs `version`, `changed`.
 - RC-Nummer: `rc_number = count(git tag --list "v<version>-rc.*") + 1` → Outputs `rc_tag = v<version>-rc.<N>`, `rc_version = <version>-rc.<N>`.
@@ -105,9 +106,27 @@ Trigger: `push → branches: [main]` (läuft parallel zum `Release`-Workflow). J
 
 ## Ablauf 3: PR-Gates und Quellenprüfung
 
-- `pr-staging-ci.yml` (`PR CI for Staging`): `pull_request → staging` (`opened`/`synchronize`/`reopened`), `concurrency: pr-staging-<pr-number>`. `detect-backmerge` wie in Ablauf 1; `static-checks`/`build-and-test` mit `if: is_backmerge != 'true'` (Artefakte `vulnerable-packages-pr`, `coverage-report-pr`, `test-results-pr`); `back-merge-skip` (`if: is_backmerge == 'true'`) meldet für Backmerge-PRs ein grünes Ergebnis, ohne die Gates zu durchlaufen.
+- `pr-staging-ci.yml` (`PR CI for Staging`): `pull_request → staging` (`opened`/`synchronize`/`reopened`), `concurrency: pr-staging-<pr-number>`. `detect-backmerge` wie in Ablauf 1; `static-checks`/`build-and-test`/`release-toolchain` mit `if: is_backmerge != 'true'` (Artefakte `vulnerable-packages-pr`, `coverage-report-pr`, `test-results-pr`); `back-merge-skip` (`if: is_backmerge == 'true'`) meldet für Backmerge-PRs ein grünes Ergebnis, ohne die Gates zu durchlaufen. Der `release-toolchain`-Job ist identisch zum Staging-Pendant und liefert bereits im PR den Frischinstallationsnachweis der npm-Toolchain.
 - `verify-pr-source.yml` (`Verify PR Source`): `pull_request → main`; Job `verify-source` bricht ab, wenn `github.head_ref != 'staging'`.
 - `security-scan.yml` (`Security Scan`): `schedule '0 6 * * 1'` und `workflow_dispatch`; führt dieselbe Composite Action `./.github/actions/security-scan` wie die Gates aus (NuGet- + npm-Audit, Artefakt `vulnerable-packages-weekly`), entkoppelt von Codeänderungen.
+
+## npm-Toolchain-Shim (`@semantic-release/npm`)
+
+`semantic-release@26.0.1` deklariert die Abhängigkeit `@semantic-release/npm@^14.0.0-beta.2`, die ihrerseits `npm@12` als Bibliothek einbindet. Das gebündelte `npm` enthält verwundbare Versionen von `tar`, `glob` und `minimatch` als `inBundle`-Abhängigkeiten — diese Kette erzeugte high/critical-Befunde in `npm audit --package-lock-only --audit-level=high` und ließ den `static-checks`-Job rot werden. Normale npm-`overrides` erreichen `inBundle`-Abhängigkeiten nicht, und ein upstream-seitiger Fix ist nicht verfügbar (`semantic-release` und `npm` waren bereits auf den neuesten Versionen).
+
+**Gewählte Lösung — Paketidentitäts-Substitution:** Das Repository enthält unter `stubs/semantic-release-npm/` ein eigenes Paket, das bewusst denselben Namen (`@semantic-release/npm`) und dieselbe Version (`14.0.0-beta.2`) wie das upstream Paket trägt. Über die Root-devDependency `"@semantic-release/npm": "file:stubs/semantic-release-npm"` und den Override `"@semantic-release/npm": "$@semantic-release/npm"` in `package.json` wird die transitive Dependency im aufgelösten Graphen auf dieses lokale Paket umgeleitet. Das ist ausdrücklich **keine** upstream-seitige Entfernung der Abhängigkeit und **kein** funktionskompatibler Ersatz: die Dependency-Kante bleibt im upstream Manifest bestehen und wird nur im Repository-Graph substituiert.
+
+Die Zulässigkeit dieser Substitution ergibt sich ausschließlich aus drei zusammenwirkenden Bedingungen:
+
+1. **Das Plugin wird belegt nicht geladen.** Keine Pluginliste in `release.config.js` (`releasePlugins`, `dryRunPlugins`) referenziert `@semantic-release/npm`; die Release-Logs der erfolgreichen Läufe zeigen keine Plugin-Initialisierung. semantic-release lädt nur die in der Konfiguration genannten Plugins.
+2. **Fail-fast statt stillem Stub.** `stubs/semantic-release-npm/index.js` exportiert die Plugin-Einstiegspunkte `verifyConditions`, `prepare`, `publish` und `addChannel`; jeder Export wirft beim Aufruf sofort einen beschreibenden Fehler. Eine versehentliche künftige Plugin-Aktivierung scheitert damit als klarer CI-Fehler statt still oder kryptisch.
+3. **CI-erzwungener Regressionsschutz.** `scripts/release-toolchain.test.mjs` prüft in `npm test` dauerhaft: keine Pluginliste enthält `@semantic-release/npm`; Override und `file:`-devDependency sind konsistent; das Lockfile enthält keine npm-Bundle-Kette; der Shim-Link zeigt auf `stubs/semantic-release-npm`. `scripts/verify-release-toolchain-install.mjs` prüft nach realem `npm ci` den installierten Zustand. Beides läuft im `release-toolchain`-Job der PR- und Staging-CI.
+
+**Schutzmaßnahmen der Paketidentität:** Das Shim-Manifest trägt `private: true` (Schutz gegen versehentliche Publikation), die Lizenz `PolyForm-Noncommercial-1.0.0` und eine Beschreibung, die die Substitution eindeutig kenntlich macht. Im Lockfile ist die Umleitung am Eintrag `node_modules/@semantic-release/npm` mit `resolved: stubs/semantic-release-npm` und `link: true` sichtbar.
+
+**Verworfene Alternativen** (vollständig geprüft, nicht geeignet): Upstream-Update — nicht verfügbar, `semantic-release`/`npm` bereits latest und npm latest bündelt weiterhin verwundbare Major-Linien; normale `overrides` auf `tar`/`glob`/`minimatch` — wirkungslos gegen `inBundle`-Abhängigkeiten; direkter `file:`-Override ohne Root-Verankerung — erzeugt `ELSPROBLEMS`/`invalid`; `npm audit fix --force` — untersagtes Breaking-Downgrade auf `semantic-release@21.x`; Audit mit `--omit=dev` — prüft fachlich am Ziel vorbei, weil sämtliche npm-Abhängigkeiten devDependencies sind; Fork/Patch von `semantic-release` oder Rewrite der Release-Automatisierung — deutlich invasiver und wartungsintensiver.
+
+**Wiederkehrender Prüfpunkt:** Bei jedem `semantic-release`-Update (typischerweise Dependabot-PR) ist zu prüfen, ob upstream die npm-Abhängigkeit entfernt oder entschärft hat — falls ja, sind Shim, Override und `file:`-devDependency zu entfernen (siehe [Wiederkehrende Reviews](wiederkehrende-reviews.md)).
 
 ## `update.json`-Schema (`scripts/create-update-manifest.mjs`)
 
@@ -138,7 +157,9 @@ flowchart TD
     A[Push auf staging] --> B{Backmerge?}
     B -- Ja --> Z[Pipeline endet]
     B -- Nein --> C[static checks + build & test]
+    B -- Nein --> C2[release toolchain: npm ci + Tests + Installationsverifikation]
     C --> D[version: semantic-release Dry-Run]
+    C2 --> D
     D --> E{changed?}
     E -- Nein --> Z
     E -- Ja --> F[package-windows / package-android / package-ios*]
