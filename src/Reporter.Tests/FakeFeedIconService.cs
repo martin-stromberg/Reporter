@@ -32,6 +32,12 @@ public sealed class FakeFeedIconService : IFeedIconService
     /// </summary>
     public List<CancellationToken> ReceivedCancellationTokens { get; } = [];
 
+    /// <summary>
+    /// Gets or sets an optional custom implementation of <see cref="TryFindFaviconUrlAsync"/>,
+    /// e.g. to gate the lookup completion behind a manual signal.
+    /// </summary>
+    public Func<string, string?, CancellationToken, Task<string?>>? TryFindHandler { get; set; }
+
     /// <inheritdoc />
     public Task<string?> FindFaviconUrlAsync(string siteUrl, CancellationToken cancellationToken = default)
     {
@@ -45,6 +51,11 @@ public sealed class FakeFeedIconService : IFeedIconService
     public async Task<string?> TryFindFaviconUrlAsync(string feedUrl, string? siteUrl, CancellationToken cancellationToken = default)
     {
         ReceivedCancellationTokens.Add(cancellationToken);
+        if (TryFindHandler is not null)
+        {
+            return await TryFindHandler(feedUrl, siteUrl, cancellationToken);
+        }
+
         try
         {
             var resolvedSiteUrl = FeedSiteResolver.ResolveSiteUrl(feedUrl, siteUrl);

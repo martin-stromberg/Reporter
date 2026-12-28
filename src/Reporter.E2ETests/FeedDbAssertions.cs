@@ -91,6 +91,39 @@ public static class FeedDbAssertions
                 string.Empty));
 
     /// <summary>
+    /// Polls the <c>feeds</c> table until the row with the given URL carries the
+    /// expected <c>last_message_kind</c> or the timeout elapses. Mirrors the
+    /// polling structure of <see cref="FeedExistsAsync"/>.
+    /// </summary>
+    /// <param name="databasePath">The path of the temp <c>reporter.db</c>.</param>
+    /// <param name="url">The feed URL to look for.</param>
+    /// <param name="kind">The expected message kind value.</param>
+    /// <param name="timeout">An optional timeout overriding the 15 s default.</param>
+    /// <returns>Whether the feed row carries the expected message kind.</returns>
+    public static Task<bool> FeedMessageKindIsAsync(string databasePath, string url, string kind, TimeSpan? timeout = null)
+        => PollUntilExistsAsync(
+            databasePath,
+            timeout,
+            async path =>
+            {
+                try
+                {
+                    await using var connection = new SqliteConnection($"Data Source={path};Mode=ReadOnly");
+                    await connection.OpenAsync().ConfigureAwait(false);
+                    await using var command = connection.CreateCommand();
+                    command.CommandText = "SELECT COUNT(*) FROM feeds WHERE url = $url AND last_message_kind = $kind";
+                    command.Parameters.AddWithValue("$url", url);
+                    command.Parameters.AddWithValue("$kind", kind);
+                    var count = (long)(await command.ExecuteScalarAsync().ConfigureAwait(false) ?? 0L);
+                    return count > 0;
+                }
+                catch (SqliteException)
+                {
+                    return false;
+                }
+            });
+
+    /// <summary>
     /// Polls the <c>sync_logs</c> table until a row whose message contains the
     /// given fragment exists or the timeout elapses. Mirrors the polling
     /// structure of <see cref="FeedExistsAsync"/>; <c>instr()</c> avoids LIKE

@@ -21,6 +21,11 @@ public static class FeedSyncErrorKind
     public const string HttpStatus = "HttpStatus";
 
     /// <summary>
+    /// Category for a refused redirect that would have downgraded HTTPS to unencrypted HTTP.
+    /// </summary>
+    public const string HttpsDowngradeBlocked = "HttpsDowngradeBlocked";
+
+    /// <summary>
     /// Category for a network or connection failure without an HTTP response.
     /// </summary>
     public const string Network = "Network";
@@ -47,6 +52,13 @@ public static class FeedSyncErrorKind
     /// <returns>The error category.</returns>
     public static string Classify(Exception ex, string feedUrl)
     {
+        if (ex is SecureTransportException secureTransportException)
+        {
+            return secureTransportException.Reason == SecureTransportReason.Downgrade
+                ? HttpsDowngradeBlocked
+                : Network;
+        }
+
         if (ex is HttpRequestException httpRequestException)
         {
             if (httpRequestException.StatusCode.HasValue)

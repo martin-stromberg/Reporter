@@ -31,6 +31,22 @@ public class Atom03NormalizingXmlReader : XmlReader
     private List<int>? _typeAttributeIndexes;
 
     /// <summary>
+    /// Prepares a reader for feed parsing: Atom 0.3 documents are normalized to
+    /// Atom 1.0 on the fly so that <c>SyndicationFeed.Load</c> remains the single
+    /// parse entry point; the peek only consumes preamble/whitespace and works
+    /// on non-seekable streams. Shared by the sync and the HTTPS upgrade probe.
+    /// </summary>
+    /// <param name="reader">The reader positioned at the start of the feed document.</param>
+    /// <returns>The normalizing reader for Atom 0.3 documents, otherwise the unchanged reader.</returns>
+    public static XmlReader PrepareFeedReader(XmlReader reader)
+    {
+        reader.MoveToContent();
+        return reader.LocalName == "feed" && reader.NamespaceURI == NamespaceUri
+            ? new Atom03NormalizingXmlReader(reader)
+            : reader;
+    }
+
+    /// <summary>
     /// Initializes a new instance of the <see cref="Atom03NormalizingXmlReader"/> class.
     /// </summary>
     /// <param name="inner">The reader positioned on or before the Atom 0.3 document.</param>

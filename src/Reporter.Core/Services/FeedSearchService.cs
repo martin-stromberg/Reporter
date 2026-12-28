@@ -76,11 +76,13 @@ public class FeedSearchService : IFeedSearchService
         {
             results = await SearchDirectoryAsync(query, token).ConfigureAwait(false);
         }
-        catch (Exception) when (!cancellationToken.IsCancellationRequested)
+        catch (Exception ex) when (ex is not SecureTransportException && !cancellationToken.IsCancellationRequested)
         {
             // Only failures of the source itself (including the internal time
             // budget) count here; a cancellation requested by the caller must
             // propagate instead of being masked as an unavailable source.
+            // A secure-transport refusal is a security finding, not a source
+            // availability failure, and must reach the caller unchanged.
             directoryFailed = true;
         }
 
@@ -90,7 +92,7 @@ public class FeedSearchService : IFeedSearchService
             {
                 results = await DiscoverFeedsAsync(query, token).ConfigureAwait(false);
             }
-            catch (Exception) when (!cancellationToken.IsCancellationRequested)
+            catch (Exception ex) when (ex is not SecureTransportException && !cancellationToken.IsCancellationRequested)
             {
                 discoveryFailed = true;
             }
@@ -238,9 +240,10 @@ public class FeedSearchService : IFeedSearchService
                     });
                 }
             }
-            catch (HttpRequestException)
+            catch (HttpRequestException ex) when (ex is not SecureTransportException)
             {
-                // A single unreachable candidate does not abort the remaining probes.
+                // A single unreachable candidate does not abort the remaining probes;
+                // a secure-transport refusal is a security finding and is rethrown.
             }
         }
 

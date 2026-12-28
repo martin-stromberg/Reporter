@@ -90,7 +90,12 @@ public static class MauiProgram
             .AddSingleton<ISettingsRepository, SettingsRepository>()
             .AddSingleton<ISyncLogRepository, SyncLogRepository>()
             .AddSingleton<IDebugLogRepository, DebugLogRepository>()
-            .AddSingleton<HttpClient>(_ => new HttpClient { Timeout = TimeSpan.FromSeconds(30) })
+            .AddSingleton<HttpClient>(_ => new HttpClient(
+                new FeedTransportHandler(new HttpClientHandler { AllowAutoRedirect = false }))
+            {
+                Timeout = TimeSpan.FromSeconds(30),
+            })
+            .AddSingleton<IFeedHttpsUpgradeService, FeedHttpsUpgradeService>()
             .AddSingleton<IFeedSearchService>(provider =>
                 new FeedSearchService(provider.GetRequiredService<HttpClient>(), feedSearchEndpoint))
             .AddSingleton<IFeedIconService, FeedIconService>()

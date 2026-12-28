@@ -294,7 +294,11 @@ public partial class ArticleDetailViewModel : BaseViewModel
 
             Item = item;
             FeedName = feed?.Title ?? string.Empty;
-            FeedIconUrl = feed?.FaviconUrl ?? string.Empty;
+            // Native image controls must never fetch remote favicons: their
+            // platform loaders follow redirects outside the shared transport
+            // pipeline. Only an already local/inline non-network value may be
+            // bound; until favicons are cached locally this yields no icon.
+            FeedIconUrl = SecureRemoteImageUrl.ForDisplay(feed?.FaviconUrl) ?? string.Empty;
             PublishedAtText = item.PublishedAt?.ToString("g", CultureInfo.CurrentCulture) ?? "—";
             ReadingTime = ReadingTimeEstimator.EstimateText(item.ContentHtml);
             RebuildHtml();

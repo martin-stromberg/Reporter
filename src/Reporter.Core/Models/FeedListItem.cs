@@ -74,6 +74,17 @@ public class FeedListItem
     public string? LastMessage { get; init; }
 
     /// <summary>
+    /// Gets a value indicating whether the stored feed URL uses unencrypted HTTP transport.
+    /// </summary>
+    public bool IsInsecureTransport
+    {
+        get
+        {
+            return Uri.TryCreate(Url, UriKind.Absolute, out var uri) && uri.Scheme == Uri.UriSchemeHttp;
+        }
+    }
+
+    /// <summary>
     /// Gets the first letter of the feed title in upper case for the fallback avatar,
     /// or <c>"?"</c> when the title is empty.
     /// </summary>

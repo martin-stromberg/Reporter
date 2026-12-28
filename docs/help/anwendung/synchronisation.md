@@ -37,11 +37,11 @@ Der Schalter **Beim Programmstart abrufen** in den **Einstellungen** (Voreinstel
 
 ### Feed-Symbole beim Abruf
 
-Beim Anlegen eines Feeds versucht die App, das Favicon der zugehörigen Website zu ermitteln und zu speichern. Fehlt das Symbol noch — etwa weil der Feed offline angelegt wurde —, holt die App es beim nächsten erfolgreichen Abruf nach. Gelingt die Ermittlung nicht, bleibt der Feed funktionsfähig und zeigt stattdessen seinen Anfangsbuchstaben (siehe [Feeds suchen und hinzufügen](feed-suche.md)).
+Beim Anlegen eines Feeds versucht die App, das Favicon der zugehörigen Website zu ermitteln und zu speichern. Fehlt das Symbol noch — etwa weil der Feed offline angelegt wurde —, holt die App es beim nächsten erfolgreichen Abruf nach. Gelingt die Ermittlung nicht, bleibt der Feed funktionsfähig und zeigt stattdessen seinen Anfangsbuchstaben (siehe [Feeds suchen und hinzufügen](feed-suche.md)). Entfernte Favicons und entfernte Artikelbilder laden die nativen Listen und Karten aus Transportsicherheitsgründen grundsätzlich nicht direkt nach — unabhängig davon, ob sie per `http://` oder `https://` erreichbar wären. Stattdessen erscheint beim Feed der Anfangsbuchstabe; Artikelbilder erscheinen nur, wenn sie beim Abruf bereits lokal auf dem Gerät gespeichert wurden.
 
 ### Artikelbilder beim Abruf
 
-Bei jedem Abruf lädt die App zusätzlich zum Artikeltext das Artikelbild herunter und legt es lokal auf dem Gerät ab — so bleibt das Vorschaubild auf den Artikelkarten und das Bild in der Detailansicht auch ohne Internetverbindung sichtbar (siehe [Offline lesen](offline.md)). Als Bildquelle dient vorrangig das im Feed-Eintrag deklarierte Bild, ersatzweise das erste Bild im Artikeltext. Sehr große Bilder (über 5 MB) und Bilder, die nicht geladen werden können, werden übersprungen — der Artikel wird trotzdem gespeichert und zeigt das Bild dann wie bisher direkt von der Quelle, solange eine Verbindung besteht. Artikel, die ihr Bild noch nicht gespeichert haben — etwa weil der Download einmal scheiterte oder der Artikel vor diesem Feature abgerufen wurde —, holen es beim nächsten Abruf automatisch nach.
+Bei jedem Abruf lädt die App zusätzlich zum Artikeltext das Artikelbild herunter und legt es lokal auf dem Gerät ab — so bleibt das Vorschaubild auf den Artikelkarten und das Bild in der Detailansicht auch ohne Internetverbindung sichtbar (siehe [Offline lesen](offline.md)). Als Bildquelle dient vorrangig das im Feed-Eintrag deklarierte Bild, ersatzweise das erste Bild im Artikeltext. Sehr große Bilder (über 5 MB) und Bilder, die nicht geladen werden können, werden übersprungen — der Artikel wird trotzdem gespeichert; die nativen Listen und Karten zeigen das entfernte Bild dann nicht direkt von der Quelle an. Artikel, die ihr Bild noch nicht gespeichert haben — etwa weil der Download einmal scheiterte oder der Artikel vor diesem Feature abgerufen wurde —, holen es beim nächsten Abruf automatisch nach.
 
 ### Schlagworte beim Abruf
 
@@ -64,6 +64,12 @@ Details zum Offline-Verhalten siehe [Offline lesen](offline.md).
 ## Verschlüsselte und unverschlüsselte Feed-Adressen
 
 Feeds lassen sich sowohl über verschlüsselte `https://`- als auch über unverschlüsselte `http://`-Adressen abrufen — etwa für Quellen im eigenen Netzwerk oder Anbieter ohne verschlüsselte Anbindung. Das gilt auf allen Plattformen, also auch auf iPhone, iPad und Mac. Da `http://` die Daten ungeschützt überträgt, verwende wo immer möglich die verschlüsselte `https://`-Adresse des Feeds.
+
+Die App unterstützt dich dabei und macht den Klartext-Transport sichtbar:
+
+- **HTTPS-Vorschlag beim Hinzufügen und bei geänderter Adresse:** Gibst du eine `http://`-Adresse direkt ein oder änderst die Adresse in der Feed-Bearbeitung, prüft die App einmalig, ob dieselbe Adresse auch verschlüsselt erreichbar ist. Nur wenn der Test erfolgreich ist **und** du im Dialog zustimmst, wird die `https://`-Adresse gespeichert. Lehne ab oder schlägt der Test fehl, bleibt die Klartext-Adresse unverändert nutzbar. Speicherst du die Bearbeitung ohne die Adresse geändert zu haben — etwa weil du nur Benachrichtigungen oder Schlagworte anpasst —, wird nicht erneut geprüft und nicht erneut gefragt. Im Hintergrund-Sync findet diese Prüfung nie statt; ohne Internetverbindung wird nichts geprüft.
+- **„Unencrypted (HTTP)"-Markierung:** Feeds mit Klartext-Adresse tragen einen entsprechenden Hinweis-Chip auf der Feed-Karte und in der Feeddetailansicht — abgeleitet allein aus der gespeicherten Adresse.
+- **Schutz vor verschlüsselten Rückfällen:** Antwortet ein verschlüsselter Feed mit einer Weiterleitung auf eine unverschlüsselte Adresse, bricht die App den Abruf ab statt dem Downgrade zu folgen — auch wenn das Downgrade erst nach mehreren Weiterleitungen auftritt. Der Feed erhält dann den Status **Fehler** mit einer entsprechenden Meldung. Weiterleitungen werden höchstens fünfmal gefolgt; längere Ketten oder Schleifen gelten als Netzwerkfehler.
 
 ## Gesundheitsstatus
 

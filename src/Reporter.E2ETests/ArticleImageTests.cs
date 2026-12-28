@@ -196,6 +196,68 @@ public sealed class ArticleImageTests
         Assert.NotNull(card);
     }
 
+    /// <summary>
+    /// CSP proof for the hardened article view: the follow-up feed's content
+    /// carries a second remote cleartext image after the locally substituted
+    /// first image. The detail WebView must not fetch it — the tightened CSP
+    /// (<c>img-src https: data: blob:</c>) blocks every cleartext subresource,
+    /// which the server-side hit counter of <c>/images/remote-followup.png</c>
+    /// proves.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    [Fact]
+    [Trait("Category", "E2E")]
+    [OsInterface]
+    public async Task RemoteFollowupImage_BlockedByCsp_NotFetched()
+    {
+        _fixture.Server.ResetImageHitCounts();
+        var feedUrl = $"{_fixture.Server.BaseUrl}/feeds/image-followup-feed.xml";
+        AddFeedViaUi(feedUrl);
+        Assert.True(
+            await FeedDbAssertions.FeedExistsAsync(_fixture.DatabasePath, feedUrl),
+            $"No feed row with URL '{feedUrl}' found in {_fixture.DatabasePath} — the direct add did not persist the feed.");
+
+        _page.SelectTab(AppResources.TabUnread);
+        var refresh = UiRetry.WaitForElementByName(Window, AppResources.ButtonRefresh);
+        UiRetry.InvokeOrClick(refresh);
+
+        const string itemTitle = "image-followup-feed article";
+        Assert.True(
+            await FeedDbAssertions.ItemExistsAsync(_fixture.DatabasePath, itemTitle),
+            $"No item row titled '{itemTitle}' found — the stub feed was not synced.");
+
+        // Open the article detail so the WebView renders the sanitized content.
+        var card = UiRetry.WaitForCard(Window, itemTitle, TimeSpan.FromSeconds(10));
+        FlaUI.Core.AutomationElements.AutomationElement? openInBrowser = null;
+        for (var attempt = 0; attempt < 4 && openInBrowser is null; attempt++)
+        {
+            try
+            {
+                UiRetry.InvokeOrClick(card);
+            }
+            catch (Exception)
+            {
+                // Stale proxy or click lost while the list re-rendered — retry.
+            }
+
+            openInBrowser = UiRetry.TryFindElementByName(
+                Window, AppResources.ArticleOpenInBrowser, timeout: TimeSpan.FromSeconds(5));
+            if (openInBrowser is null)
+            {
+                card = UiRetry.TryFindElementByName(
+                           Window, itemTitle, ControlType.Group, TimeSpan.FromSeconds(3))
+                       ?? card;
+            }
+        }
+
+        Assert.NotNull(openInBrowser);
+
+        // Give the WebView time to (not) load subresources, then prove the
+        // cleartext follow-up image was never requested.
+        Thread.Sleep(TimeSpan.FromSeconds(4));
+        Assert.Equal(0, _fixture.Server.RemoteFollowupImageHitCount);
+    }
+
     // Searches a single subtree for the rendered card thumbnail with one short
     // poll, so callers can re-resolve the search root between attempts.
     private static AutomationElement? TryFindCardThumbnail(AutomationElement root)
@@ -215,5 +277,6 @@ public sealed class ArticleImageTests
         UiRetry.SetText(_page.WaitForUrlEntry(), feedUrl);
         var directAdd = UiRetry.WaitForElementByName(Window, AppResources.ButtonDirectAdd, ControlType.Button);
         UiRetry.InvokeOrClick(directAdd);
+        _page.WaitForAddSheetClosed();
     }
 }

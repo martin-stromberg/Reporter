@@ -56,7 +56,7 @@ Re-downloadbarer Artikelinhalt samt Artikelbild, getrennt von den Nutzerdaten in
 | `ContentHtml` | `string?` | HTML-Inhalt des Artikels (`content_html`). |
 | `ImageData` | `byte[]?` | Binärdaten des lokal gespeicherten Artikelbilds (`image_data`). |
 | `ImageContentType` | `string?` | MIME-Typ des Bilds (`image_content_type`, z. B. `image/png`). |
-| `ImageUrl` | `string?` | Quell-URL des Bilds (`image_url`); bleibt als Remote-Fallback erhalten. |
+| `ImageUrl` | `string?` | Quell-URL des Bilds (`image_url`); dient der Herkunftsdokumentation und erneuten Pipeline-Abrufen, nicht mehr als natives Remote-Fallback. |
 
 ### `ItemImage` (Wertobjekt)
 
@@ -66,7 +66,7 @@ Domänenmodell des Artikelbilds; wird beim Lesen aus den drei `image_*`-Spalten 
 |-------------|-----|--------------|
 | `Data` | `byte[]` | Bilddaten. |
 | `ContentType` | `string?` | MIME-Typ des Bilds. |
-| `Url` | `string?` | Quell-URL des Bilds (Remote-Fallback). |
+| `Url` | `string?` | Quell-URL des Bilds; dient der Herkunftsdokumentation und erneuten Pipeline-Abrufen, nicht als natives Remote-Fallback. |
 
 ### `ItemTombstone`
 

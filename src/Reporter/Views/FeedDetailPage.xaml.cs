@@ -28,6 +28,7 @@ public partial class FeedDetailPage : ContentPage, IQueryAttributable
         _viewModel = viewModel;
         BindingContext = _viewModel;
         _viewModel.NavigateBackAsync = () => Shell.Current.GoToAsync("..");
+        _viewModel.ConfirmHttpsUpgradeAsync = (_, candidateUrl) => HttpsUpgradeDialog.ConfirmAsync(this, candidateUrl);
     }
 
     /// <inheritdoc />
@@ -61,6 +62,7 @@ public partial class FeedDetailPage : ContentPage, IQueryAttributable
     protected override void OnDisappearing()
     {
         _viewModel.PropertyChanged -= OnViewModelPropertyChanged;
+        _viewModel.CancelPendingEditProbe();
         _viewModel.DetachConnectivity();
         base.OnDisappearing();
     }
