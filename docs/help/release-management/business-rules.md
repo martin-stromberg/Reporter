@@ -125,7 +125,7 @@
 
 ## Paketidentitäts-Substitution der verwundbaren npm-Kette
 
-**Beschreibung:** Die verwundbare transitive Kette `semantic-release` → `@semantic-release/npm` → `npm` → gebündeltes `tar`/`glob`/`minimatch` wird nicht durch ein Update behoben (upstream nicht verfügbar), sondern durch ein repositoryeigenes Fail-fast-Shim unter `stubs/semantic-release-npm/` aus dem installierten Graphen entfernt. Das Shim trägt bewusst denselben Paketnamen und dieselbe Version wie das upstream Paket — eine Paketidentitäts-Substitution, kein funktionskompatibler Ersatz.
+**Beschreibung:** Die verwundbare transitive Kette `semantic-release` → `@semantic-release/npm` → `npm` → gebündeltes `tar`/`glob`/`minimatch` wird nicht durch ein Update behoben, sondern durch ein repositoryeigenes Fail-fast-Shim unter `stubs/semantic-release-npm/` aus dem installierten Graphen entfernt. Das Shim trägt denselben Paketnamen und eine Version, die die upstream angeforderte Range erfüllt — eine Paketidentitäts-Substitution, kein funktionskompatibler Ersatz.
 
 **Bedingungen:**
 - Die transitive Dependency wird über die Root-devDependency `"@semantic-release/npm": "file:stubs/semantic-release-npm"` und den Override `"@semantic-release/npm": "$@semantic-release/npm"` in `package.json` auf das Shim umgeleitet; beide Einträge müssen konsistent bleiben.

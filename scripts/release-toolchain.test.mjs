@@ -48,6 +48,49 @@ describe("release.config.js plugin lists", () => {
   }
 });
 
+describe("installed release plugins with repository configuration", () => {
+  const scenarios = [
+    { message: "fix: preserve saved articles", releaseType: "patch", subject: "preserve saved articles" },
+    { message: "feat: add feed search", releaseType: "minor", subject: "add feed search" },
+    {
+      message: "feat!: replace feed format\n\nBREAKING CHANGE: saved feeds require conversion",
+      releaseType: "major",
+      subject: "replace feed format"
+    },
+    { message: "chore: refresh build scripts", releaseType: null, subject: "refresh build scripts" }
+  ];
+
+  for (const { message, releaseType, subject } of scenarios) {
+    test(`analyzes and generates notes for ${releaseType ?? "no release"}`, async () => {
+      const { analyzeCommits } = await import("@semantic-release/commit-analyzer");
+      const { generateNotes } = await import("@semantic-release/release-notes-generator");
+      const config = loadReleaseConfig("false");
+      const analyzerConfig = config.plugins.find(([name]) => name === "@semantic-release/commit-analyzer")[1];
+      const notesConfig = config.plugins.find(([name]) => name === "@semantic-release/release-notes-generator")[1];
+      const context = {
+        cwd: repoRoot,
+        commits: [{ message, hash: "0123456789abcdef0123456789abcdef01234567" }],
+        logger: { log() {} },
+        options: { repositoryUrl: "https://github.com/example/reporter.git" },
+        lastRelease: { version: "1.0.0", gitTag: "v1.0.0" },
+        nextRelease: { version: "2.0.0", gitTag: "v2.0.0" }
+      };
+
+      assert.equal(await analyzeCommits(analyzerConfig, context), releaseType);
+      const notes = await generateNotes(notesConfig, context);
+      if (releaseType === null) {
+        assert.ok(!notes.includes(subject), "maintenance commits must be omitted from release notes");
+      } else {
+        assert.ok(notes.includes(subject), "release notes must include the release-triggering change");
+      }
+      if (releaseType === "major") {
+        assert.ok(notes.includes("BREAKING CHANGES"));
+        assert.ok(notes.includes("saved feeds require conversion"));
+      }
+    });
+  }
+});
+
 describe("package.json shim configuration", () => {
   test("file: devDependency and $ override exist consistently", () => {
     const manifest = readJson("package.json");
