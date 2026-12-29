@@ -17,19 +17,17 @@ bestehendes Muster: docs/features/task/issue-226-07bffaf38ccd43af9996e4d818b9cab
 | [x] | 5a | Offene Punkte und Scope prüfen | plan.md |
 | [x] | 5b | Planprüfung | plan-check.md |
 | [x] | 5c | Planungscommit | – |
-| [ ] | 6 | Implementierung | – |
-| [ ] | 7 | Plan-Review | review.md |
-| [ ] | 8 | Usability-Review | review-usability.md |
-| [ ] | 9 | Code-Review | review-code.md |
-| [ ] | 9b | Lizenzprüfung | license-check.md |
-| [ ] | 10 | Tests und reale Abnahme | test-results.md |
-| [ ] | – | Iteration oder Abschluss | – |
-| [ ] | 11 | Folgeaufgaben nur bei Blockern | continue.md |
-| [ ] | 12 | Dokumentation | – |
-| [ ] | 12b | README prüfen | – |
-| [ ] | 12c | Release Notes | – |
-| [ ] | – | Abschließendes Code-Review | review-code.md |
+| [x] | 6 | Implementierung | – |
+| [x] | 7 | Plan-Review | review.md |
+| [x] | 8 | Usability-Review | review-usability.md |
+| [x] | 9 | Code-Review | review-code.md |
+| [x] | 9b | Lizenzprüfung | license-check.md |
+| [x] | 10 | Tests und reale Abnahme | test-results.md |
+| [x] | – | Iteration oder Abschluss | – |
+| [x] | 11 | Keine offenen Code-/Test-/Lizenzbefunde, keine Folgeaufgaben | continue.md |
+| [x] | 12 | Dokumentation | – |
+| [x] | 12b | README prüfen | – |
+| [x] | 12c | Release Notes | – |
+| [x] | – | Abschließendes Code-Review | review-code.md |
 | [ ] | – | Feature-Verzeichnis löschen | – |
 | [ ] | – | Commit durchführen | – |
-
-
