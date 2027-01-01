@@ -106,6 +106,13 @@ public partial class FeedsViewModel
     /// </summary>
     public Func<string, Task<bool>>? ConfirmDirectAddAsync { get; set; }
 
+    /// <summary>
+    /// Gets or sets the callback that asks the user whether a positively probed
+    /// schema-swapped HTTPS URL should replace the original HTTP feed URL.
+    /// Wired up by the page code-behind so the view model stays free of UI dependencies.
+    /// </summary>
+    public Func<string, string, Task<bool>>? ConfirmHttpsUpgradeAsync { get; set; }
+
     private async Task SearchAsync()
     {
         var input = NewUrl.Trim();
@@ -183,6 +190,14 @@ public partial class FeedsViewModel
             return false;
         }
 
+        if (ex is SecureTransportException { Reason: SecureTransportReason.Downgrade })
+        {
+            SearchErrorMessage = AppResources.FeedErrorKindHttpsDowngradeBlocked;
+            SearchResults.Clear();
+            ShowSearchResults = false;
+            return false;
+        }
+
         SearchErrorMessage = isDirectUrl
             ? AppResources.FeedSearchUnavailable
             : AppResources.FeedSearchUnavailableRetry;
@@ -255,8 +270,23 @@ public partial class FeedsViewModel
             return;
         }
 
-        if (!await TryPersistNewFeedAsync(input, FeedTitleFallback.GetFallbackTitle(input), siteUrl: null))
+        var persistResult = await TryPersistNewFeedAsync(input, FeedTitleFallback.GetFallbackTitle(input), siteUrl: null);
+        if (persistResult is null)
         {
+            // The flow was cancelled while a probe, lookup or repository step
+            // was in flight — no late state is written and nothing reopens.
+            return;
+        }
+
+        if (!persistResult.Value)
+        {
+            if (IsStaleInput(input))
+            {
+                // The input was edited while the probe was in flight — nothing
+                // was persisted and nothing reopens.
+                return;
+            }
+
             // The sheet stays open so the duplicate error is the only visible
             // message in its hint block and the user can correct the URL; the
             // results view closes so the sheet reopens above the feed list.
@@ -278,7 +308,7 @@ public partial class FeedsViewModel
             return;
         }
 
-        if (await TryPersistNewFeedAsync(url, FeedTitleFallback.GetFallbackTitle(url), siteUrl: null))
+        if (await TryPersistNewFeedAsync(url, FeedTitleFallback.GetFallbackTitle(url), siteUrl: null) == true)
         {
             await FinishAddFlowAsync();
         }
@@ -287,9 +317,37 @@ public partial class FeedsViewModel
     // Shared persist step of the add flows: rejects duplicates and stores the
     // feed with the fixed defaults. Both error channels are cleared so a stale
     // search error never stays next to the duplicate message in the sheet.
-    private async Task<bool> TryPersistNewFeedAsync(string url, string title, string? siteUrl)
+    private async Task<bool?> TryPersistNewFeedAsync(string url, string title, string? siteUrl)
     {
+        var cancellation = new CancellationTokenSource();
+        CancelAddFlowProbe();
+        _addFlowCancellation = cancellation;
+
+        try
+        {
+            url = await _upgradeResolver.ResolveConfirmedUrlAsync(url, IsOnline, ConfirmHttpsUpgradeAsync, cancellation.Token);
+        }
+        catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
+        {
+            return null;
+        }
+
+        if (cancellation.IsCancellationRequested)
+        {
+            // The sheet or results view was closed (or the input edited) while
+            // the probe or the confirmation was in flight — nothing persists.
+            return null;
+        }
+
         var existing = await _feedRepository.GetByUrlAsync(url);
+        if (cancellation.IsCancellationRequested)
+        {
+            // The duplicate lookup is not cancellable through the repository
+            // abstraction; after it completes no error/state may be written
+            // for the abandoned flow.
+            return null;
+        }
+
         if (existing is not null)
         {
             ErrorMessage = AppResources.ErrorFeedDuplicate;
@@ -297,10 +355,23 @@ public partial class FeedsViewModel
             return false;
         }
 
+        if (cancellation.IsCancellationRequested)
+        {
+            return null;
+        }
+
         ErrorMessage = string.Empty;
         SearchErrorMessage = string.Empty;
 
-        var faviconUrl = await TryFindFaviconUrlAsync(url, siteUrl);
+        // TryFindFaviconUrlAsync deliberately isolates lookup failures and may
+        // also swallow the cancellation exception itself. The token is still
+        // passed so network work stops early, and it is checked immediately
+        // afterwards before any write can happen.
+        var faviconUrl = await TryFindFaviconUrlAsync(url, siteUrl, cancellation.Token);
+        if (cancellation.IsCancellationRequested)
+        {
+            return null;
+        }
 
         await _feedRepository.AddAsync(new Feed
         {
@@ -314,17 +385,21 @@ public partial class FeedsViewModel
             NotificationsEnabled = true,
             FaviconUrl = faviconUrl,
         });
-        return true;
+
+        // The repository write itself cannot be cancelled through the current
+        // abstraction. If the flow was abandoned while that write was in
+        // flight, completion must not reset forms, navigate or reload state.
+        return cancellation.IsCancellationRequested ? null : true;
     }
 
     // Determines the favicon of the feed's website (the site URL from the
     // search result, or the feed URL's authority for direct adds). The lookup
     // is skipped while offline and is isolated inside the icon service, so it
     // never blocks or fails the add.
-    private async Task<string?> TryFindFaviconUrlAsync(string feedUrl, string? siteUrl)
+    private async Task<string?> TryFindFaviconUrlAsync(string feedUrl, string? siteUrl, CancellationToken cancellationToken)
     {
         return IsOnline
-            ? await _feedIconService.TryFindFaviconUrlAsync(feedUrl, siteUrl)
+            ? await _feedIconService.TryFindFaviconUrlAsync(feedUrl, siteUrl, cancellationToken)
             : null;
     }
 
@@ -340,6 +415,7 @@ public partial class FeedsViewModel
 
     private void CloseSearchResults()
     {
+        CancelAddFlowProbe();
         SearchResults.Clear();
         ShowSearchResults = false;
     }
@@ -355,7 +431,7 @@ public partial class FeedsViewModel
             ? result.Title.Trim()
             : FeedTitleFallback.GetFallbackTitle(result.FeedUrl);
 
-        if (!await TryPersistNewFeedAsync(result.FeedUrl, title, result.SiteUrl))
+        if (await TryPersistNewFeedAsync(result.FeedUrl, title, result.SiteUrl) != true)
         {
             return;
         }

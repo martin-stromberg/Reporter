@@ -128,23 +128,6 @@
                                    VerticalOptions="Center"
                                    TextColor="{AppThemeBinding Light={StaticResource LightTextSecondary}, Dark={StaticResource DarkTextSecondary}}"/>
                         </Border>
-                        <Border StrokeThickness="0"
-                                Stroke="Transparent"
-                                StrokeShape="RoundRectangle 6"
-                                Background="{AppThemeBinding Light={StaticResource LightSurfaceCard}, Dark={StaticResource DarkPaperBase}}"
-                                IsVisible="False">
-                            <Border.Triggers>
-                                <MultiTrigger TargetType="Border">
-                                    <MultiTrigger.Conditions>
-                                        <BindingCondition Binding="{Binding FeedFaviconUrl, Converter={StaticResource StringNotEmptyToBoolConverter}}" Value="True"/>
-                                        <BindingCondition Binding="{Binding IsOnline, Source={x:Reference Row}}" Value="True"/>
-                                    </MultiTrigger.Conditions>
-                                    <Setter Property="IsVisible" Value="True"/>
-                                </MultiTrigger>
-                            </Border.Triggers>
-                            <Image Source="{Binding FeedFaviconUrl}"
-                                   Aspect="AspectFit"/>
-                        </Border>
                     </Grid>
                     <Label Text="{Binding FeedTitle}"
                            Style="{StaticResource MetaStrongStyle}"
@@ -181,7 +164,7 @@
                        Margin="0,0,8,0"
                        IsVisible="{Binding Summary, Converter={StaticResource StringNotEmptyToBoolConverter}}"/>
 
-                <!-- Vorschaubild: lokal gespeichertes Bild, sonst Remote-Bild nur online -->
+                <!-- Vorschaubild: ausschließlich das lokal durch die Pipeline gespeicherte Bild -->
                 <Border Grid.Row="1"
                         Grid.RowSpan="2"
                         Grid.Column="1"
@@ -198,23 +181,11 @@
                         <DataTrigger TargetType="Border" Binding="{Binding HasLocalImage}" Value="True">
                             <Setter Property="IsVisible" Value="True"/>
                         </DataTrigger>
-                        <MultiTrigger TargetType="Border">
-                            <MultiTrigger.Conditions>
-                                <BindingCondition Binding="{Binding ImageUrl, Converter={StaticResource StringNotEmptyToBoolConverter}}" Value="True"/>
-                                <BindingCondition Binding="{Binding IsOnline, Source={x:Reference Row}}" Value="True"/>
-                            </MultiTrigger.Conditions>
-                            <Setter Property="IsVisible" Value="True"/>
-                        </MultiTrigger>
                     </Border.Triggers>
-                    <Grid>
-                        <Image Source="{Binding LocalImageLoader, Converter={StaticResource LocalImageLoaderToImageSourceConverter}}"
-                               AutomationId="ArticleCardThumbnail"
-                               Aspect="AspectFill"
-                               IsVisible="{Binding HasLocalImage}"/>
-                        <Image Source="{Binding ImageUrl}"
-                               Aspect="AspectFill"
-                               IsVisible="{Binding HasLocalImage, Converter={StaticResource InverseBoolConverter}}"/>
-                    </Grid>
+                    <Image Source="{Binding LocalImageLoader, Converter={StaticResource LocalImageLoaderToImageSourceConverter}}"
+                           AutomationId="ArticleCardThumbnail"
+                           Aspect="AspectFill"
+                           IsVisible="{Binding HasLocalImage}"/>
                 </Border>
 
                 <!-- Kategorie · Lesezeit | Aktionen -->

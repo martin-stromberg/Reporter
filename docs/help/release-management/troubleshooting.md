@@ -173,6 +173,27 @@
 
 > **Hinweis:** Fehlt Node/npm lokal, bricht `scripts\Run-StaticChecks.ps1` den Security-Teil mit `npm wurde nicht gefunden` ab — Node.js installieren, die Runner-Images bringen es bereits mit.
 
+**Ausnahme-Fallback (nur als letzte Option, derzeit nicht aktiv):** Zeigt das Audit trotz Shim wider Erwarten high/critical-Befunde, die kurzfristig nicht behoben werden können, wird eine JSON-Datei `.github/security-scan-exceptions.json` mit Einträgen der Form `{ advisory, package, owner, expires, justification, exposure }` angelegt und ein Auswerteskript ergänzt, das `npm audit --json` advisory-spezifisch filtert statt pauschal zu unterdrücken. Fallback-Owner ist der Repository-Maintainer `@martin-stromberg`; als `expires` gilt spätestens `2027-01-01` (nächstes monatliches Architektur-/Sicherheitsreview), früher sobald ein upstream Fix verfügbar wird. Eine Ausnahme ohne Begründung (`justification`), Exposure-Einordnung und Ablaufdatum ist nicht zulässig.
+
+## `release toolchain` schlägt fehl
+
+**Symptom:** Der Job `release toolchain` (PR- oder Staging-CI) bricht in `npm test` oder im Schritt `Verify release toolchain installation` ab.
+
+**Ursache:** Eine der Toolchain-Invarianten ist verletzt — typischerweise hat ein Dependency-Update (z. B. Dependabot) die verwundbare npm-Bundle-Kette ins Lockfile zurückgeholt, die Override-/`file:`-Konfiguration in `package.json` wurde inkonsistent geändert oder eine Pluginliste in `release.config.js` referenziert nun `@semantic-release/npm`.
+
+**Lösung:**
+1. Testausgabe lesen — `scripts/release-toolchain.test.mjs` nennt die verletzte Invariante direkt.
+2. Bei Lockfile-Rückkehr der Kette: `npm install --package-lock-only` mit intakter Shim-Konfiguration neu auflösen und prüfen, welches Update den Override unterlaufen hat.
+3. Bei geändertem upstream-Verhalten von `semantic-release` prüfen, ob das Shim noch nötig ist bzw. entfernt werden kann (siehe [Technischer Ablauf](ablauf-technisch.md)).
+
+## semantic-release meldet „fail-fast shim“
+
+**Symptom:** Ein `semantic-release`-Lauf bricht mit einem Fehler ab, der `fail-fast shim` und `stubs/semantic-release-npm` nennt.
+
+**Ursache:** Das npm-Plugin wurde versehentlich aktiviert — eine Pluginliste referenziert `@semantic-release/npm` oder ein upstream-Mechanismus lädt das Paket. Die Substitution ist bewusst nicht funktionskompatibel; der Fehler ist das gewünschte Schutzverhalten.
+
+**Lösung:** Die Plugin-Konfiguration in `release.config.js` korrigieren, sodass `@semantic-release/npm` nicht geladen wird — nicht das Shim „reparieren“. Details siehe [Technischer Ablauf](ablauf-technisch.md) und [Business Rules](business-rules.md).
+
 ## Dependabot erzeugt keine Update-PRs
 
 **Symptom:** Trotz vorhandener `.github/dependabot.yml` erscheinen keine `dependabot[bot]`-PRs.

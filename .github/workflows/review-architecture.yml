@@ -33,9 +33,42 @@ jobs:
           set -euo pipefail
           existing="$(gh issue list --label scheduled-architecture-review --state open --json number)"
           if [ "$(echo "$existing" | jq length)" -eq 0 ]; then
+            body="$(cat <<'EOF'
+          @softwarewerkstatt Bitte führe das monatliche Architektur- und Sicherheitsreview der Reporter-App risikobasiert durch und erstelle eine priorisierte Liste konkreter, nachvollziehbar begründeter Handlungsempfehlungen.
+
+          ## Verbindliche Rahmenbedingungen
+
+          - **Systemgrenze:** Einzubeziehen sind die gesamte App (.NET MAUI, `Reporter.Core`, `Reporter.Data`), die statische Website unter `website/`, CI/CD, die Release-Konfiguration und die GitHub-/Hub-Konfiguration.
+          - **Unterstützte Plattformen:** Der Kompatibilitätskorridor richtet sich nach dem jeweils öffentlich dokumentierten Support der Anbieter (insbesondere Microsoft, Apple und GitHub). Plattformversionen außerhalb dieses Supports sind als Befund zu bewerten, nicht stillschweigend als verbindliche Altunterstützung fortzuschreiben.
+          - **Umsetzung:** Einfache, zweifelsfreie Empfehlungen werden direkt umgesetzt und in einem Pull Request gegen `staging` bereitgestellt. Komplexe, riskante oder entscheidungsbedürftige Empfehlungen werden in einem oder mehreren Folge-Issues erfasst und im Review-Ergebnis verlinkt.
+          - **Review-Tiefe:** Gewünscht ist ein risikobasiertes Review mit vertiefenden Einzelprüfungen an den besonders relevanten Angriffsflächen; ein vollständiges generisches Threat Modeling ist nicht erforderlich.
+          - **Turnus:** Dieses Issue wird automatisiert durch eine GitHub-Action monatlich erzeugt, um die Produktqualität kontinuierlich hochzuhalten. Die Ergebnisstruktur soll für spätere monatliche Reviews wiederverwendbar sein.
+
+          ## Prüfschwerpunkte
+
+          - neue Sicherheitsrisiken in verwendeten Frameworks und Bibliotheken
+          - bekannte Schwachstellen/CVEs in direkten und transitiven NuGet-Abhängigkeiten sowie sicherheitsrelevante npm-/GitHub-Actions-Abhängigkeiten der Release-Werkzeuge
+          - Aktualität, Supportstatus und End-of-Life-Risiken von .NET, .NET MAUI, Entity Framework Core, SQLite und zentralen Plattformbestandteilen
+          - neue Empfehlungen für .NET, .NET MAUI und verwandte Technologien; ASP.NET Core und Blazor nur, soweit sie für vorhandenen Code, Werkzeuge oder eine empfohlene Zielarchitektur tatsächlich relevant sind
+          - Änderungen bei Authentifizierung, Autorisierung und plattformbezogenen Schutzmechanismen, soweit sie für diese lokale App relevant sind (Berechtigungen, Datenablage, Transportverschlüsselung, Hintergrundaktualisierung, externe Integrationen)
+          - neue oder inzwischen bevorzugte Design Patterns sowie veraltete, abgekündigte oder problematische APIs
+          - Verbesserungsmöglichkeiten hinsichtlich Wartbarkeit, Erweiterbarkeit und Testbarkeit
+          - aktuelle Empfehlungen zu Logging, Telemetrie und Monitoring unter Wahrung von Datensparsamkeit
+          - sicherheitsrelevante Verarbeitung unzuverlässiger Feed-Daten (RSS/Atom/XML/HTML), lokale Persistenz, externe Links, Debugberichte und Diagnosedaten
+          - relevante Erkenntnisse aus der Community, Microsoft-Dokumentation, Sicherheitsmeldungen sowie den vorhandenen automatisierten Security-, NuGet-, Architecture- und Compliance-Prüfungen dieses Repositorys
+
+          ## Ergebnisformat
+
+          1. Priorisiere die Handlungsempfehlungen als **kritisch/hoch**, **mittel**, **niedrig** oder **optional/Beobachtung**.
+          2. Gib je Empfehlung mindestens Feststellung mit Nachweis oder Fundstelle, betroffene Komponente/Abhängigkeit, konkrete Maßnahme, Nutzen, groben Aufwand, Umsetzungsrisiko und die Einordnung „direkt in PR gegen `staging`“ oder „Folge-Issue“ an.
+          3. Dokumentiere nicht zutreffende oder ohne Befund gebliebene Prüfbereiche knapp, damit erkennbar ist, dass sie geprüft wurden.
+          4. Setze einfache, zweifelsfreie Empfehlungen direkt in einem Pull Request gegen `staging` um und verlinke ihn. Erfasse komplexe Empfehlungen in Folge-Issues und verlinke sie.
+          5. Falls keine akuten Sicherheitsprobleme gefunden werden, halte das explizit fest.
+          EOF
+          )"
             gh issue create \
               --title "Architektur- und Sicherheitsreview $(date -u +'%Y-%m')" \
-              --body "@softwarewerkstatt Bitte führe ein Architektur- und Sicherheitsreview durch. Prüfe insbesondere: Neue Sicherheitsrisiken in verwendeten Frameworks und Bibliotheken; Bekannte Schwachstellen (CVEs) in NuGet-Abhängigkeiten; Neue Empfehlungen für ASP.NET Core, Blazor, .NET und verwandte Technologien; Änderungen bei Authentifizierung und Autorisierung; Neue oder inzwischen bevorzugte Design Patterns; Veraltete, abgekündigte oder problematische APIs; Verbesserungsmöglichkeiten hinsichtlich Wartbarkeit, Erweiterbarkeit und Testbarkeit; Aktuelle Empfehlungen zu Logging, Telemetrie und Monitoring; Relevante Erkenntnisse aus der Community, Microsoft-Dokumentation und Sicherheitsmeldungen. Erstelle eine priorisierte Liste konkreter Handlungsempfehlungen." \
+              --body "$body" \
               --label "scheduled-architecture-review"
           else
             echo "An open issue with label scheduled-architecture-review already exists; skipping creation."

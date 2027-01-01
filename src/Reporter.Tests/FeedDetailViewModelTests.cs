@@ -21,6 +21,7 @@ public class FeedDetailViewModelTests : IDisposable
     private readonly KeywordRepository _keywordRepository;
     private readonly FakeFeedSyncService _syncService;
     private readonly FakeNetworkStatusService _networkStatusService;
+    private readonly FakeFeedHttpsUpgradeService _feedHttpsUpgradeService;
     private readonly FakeLocalNotificationService _localNotificationService;
 
     /// <summary>
@@ -35,6 +36,7 @@ public class FeedDetailViewModelTests : IDisposable
         _keywordRepository = new KeywordRepository(_factory);
         _syncService = new FakeFeedSyncService();
         _networkStatusService = new FakeNetworkStatusService();
+        _feedHttpsUpgradeService = new FakeFeedHttpsUpgradeService();
         _localNotificationService = new FakeLocalNotificationService();
     }
 
@@ -59,6 +61,7 @@ public class FeedDetailViewModelTests : IDisposable
             categoryRepository ?? _categoryRepository,
             _networkStatusService,
             keywordRepository ?? _keywordRepository,
+            _feedHttpsUpgradeService,
             _localNotificationService);
     }
 

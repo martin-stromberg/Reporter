@@ -35,11 +35,11 @@ public static class ArticleHtmlSanitizer
     /// the article without a network connection.
     /// </param>
     /// <param name="localImage">
-    /// The locally stored article image. When <paramref name="forOffline"/> is
-    /// <c>true</c> and an image is supplied, the first <c>&lt;img&gt;</c> tag is
-    /// replaced by an <c>&lt;img&gt;</c> with a <c>data:</c> URI — or, when the
-    /// content holds no image tag (including empty or <c>null</c> content), a
-    /// header image is prepended — while all other image tags are removed.
+    /// The locally stored article image. When an image is supplied, the first
+    /// <c>&lt;img&gt;</c> tag is replaced by an <c>&lt;img&gt;</c> with a
+    /// <c>data:</c> URI — or, when the content holds no image tag (including
+    /// empty or <c>null</c> content), a header image is prepended. In offline
+    /// mode all other image tags are removed; online they remain unchanged.
     /// </param>
     /// <returns>The sanitized HTML or <c>null</c> if the input is <c>null</c>.</returns>
     public static string? Sanitize(string? html, bool forOffline, ItemImage? localImage = null)
@@ -47,7 +47,7 @@ public static class ArticleHtmlSanitizer
         // Das lokale Bild wird vor der Whitespace-Fruehrueckkehr ausgewertet,
         // damit bild-only-Artikel ohne ContentHtml ein Header-Bild-Fragment
         // erhalten statt auf den leeren Inhalt zurueckzufallen.
-        var localImageTag = forOffline && localImage is not null
+        var localImageTag = localImage is not null
             ? CreateLocalImageTag(localImage)
             : null;
 
@@ -71,29 +71,29 @@ public static class ArticleHtmlSanitizer
         {
             html = AnchorWithContentRegex.Replace(html, "$1");
             html = AnchorTagRegex.Replace(html, string.Empty);
+        }
 
-            if (localImageTag is not null)
+        if (localImageTag is not null)
+        {
+            var replaced = false;
+            html = ImageTagRegex.Replace(html, match =>
             {
-                var replaced = false;
-                html = ImageTagRegex.Replace(html, match =>
-                {
-                    if (replaced)
-                    {
-                        return string.Empty;
-                    }
-
-                    replaced = true;
-                    return localImageTag;
-                });
                 if (!replaced)
                 {
-                    html = localImageTag + html;
+                    replaced = true;
+                    return localImageTag;
                 }
-            }
-            else
+
+                return forOffline ? string.Empty : match.Value;
+            });
+            if (!replaced)
             {
-                html = ImageTagRegex.Replace(html, string.Empty);
+                html = localImageTag + html;
             }
+        }
+        else if (forOffline)
+        {
+            html = ImageTagRegex.Replace(html, string.Empty);
         }
 
         return html;

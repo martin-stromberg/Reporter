@@ -1,5 +1,6 @@
 // Licensed under the PolyForm Noncommercial License 1.0.0 - see the LICENSE file in the project root for details.
 
+using System.Text;
 using FlaUI.Core.AutomationElements;
 using FlaUI.Core.Definitions;
 using FlaUI.Core.Input;
@@ -261,14 +262,16 @@ public sealed class E2EPageHelpers
                 var target = WaitForFeedCard(feedTitle);
                 ScrollCardIntoView(feedTitle);
 
-                // The tap gesture lives on the card group; its ListViewItem
+                // The tap gesture lives on the card container; its ListViewItem
                 // wrapper carries the same UIA name but only offers Select(),
-                // which does not fire the gesture — so the group is preferred
-                // for the click once it is materialized.
-                var card = UiRetry.TryFindElementByName(
+                // which does not fire the gesture. MAUI exposes that container
+                // as Group in some render trees and as Pane in others (notably
+                // after image branches are collapsed), so both are preferred
+                // for the click once materialized.
+                var card = UiRetry.TryFindElement(
                                Window,
-                               feedTitle,
-                               ControlType.Group,
+                               cf => cf.ByName(feedTitle).And(
+                                   cf.ByControlType(ControlType.Group).Or(cf.ByControlType(ControlType.Pane))),
                                TimeSpan.FromSeconds(3))
                            ?? target;
                 UiRetry.InvokeOrClick(card);
@@ -289,8 +292,16 @@ public sealed class E2EPageHelpers
         }
 
         // Same failure signature as a regular wait: reports the missing anchor
-        // after the last retry.
-        UiRetry.WaitForElementByName(Window, AppResources.ButtonFeedActions, ControlType.Button);
+        // after the last retry, plus a compact tree snapshot. The snapshot is
+        // essential here because the click can either be swallowed on the feed
+        // list or navigate into a detail page whose anchor failed to render —
+        // both cases otherwise produce the same timeout.
+        if (UiRetry.TryFindElementByName(Window, AppResources.ButtonFeedActions, ControlType.Button, TimeSpan.FromSeconds(1)) is null)
+        {
+            throw new TimeoutException(
+                $"Element not found within {TimeSpan.FromSeconds(20)}: name '{AppResources.ButtonFeedActions}'\n" +
+                DescribeWindow());
+        }
     }
 
     /// <summary>
@@ -362,11 +373,16 @@ public sealed class E2EPageHelpers
         }
     }
 
-    // The card itself: the border group when already realized (preferred —
+    // The card itself: the border container when already realized (preferred —
     // it is the clickable element), otherwise any element carrying the
-    // title, e.g. the still child-less ListViewItem wrapper.
+    // title, e.g. the still child-less ListViewItem wrapper. MAUI reports the
+    // border either as Group or as Pane depending on the realized subtree.
     private AutomationElement? TryFindCard(string title)
-        => UiRetry.TryFindElementByName(Window, title, ControlType.Group, TimeSpan.FromMilliseconds(800))
+        => UiRetry.TryFindElement(
+               Window,
+               cf => cf.ByName(title).And(
+                   cf.ByControlType(ControlType.Group).Or(cf.ByControlType(ControlType.Pane))),
+               TimeSpan.FromMilliseconds(800))
            ?? UiRetry.TryFindElementByName(Window, title, timeout: TimeSpan.FromMilliseconds(400));
 
     // Resets every card list to its top so a downward scan covers all cards:
@@ -502,6 +518,28 @@ public sealed class E2EPageHelpers
     }
 
     /// <summary>
+    /// Waits until the add sheet has actually closed after a direct add. The
+    /// database write completes before the sheet animation/binding teardown,
+    /// so continuing on the database row alone can leave the modal overlay in
+    /// front of the next tab's refresh button.
+    /// </summary>
+    public void WaitForAddSheetClosed()
+    {
+        var closed = UiRetry.WaitFor(
+            () =>
+            {
+                var entry = UiRetry.TryFindElementByName(
+                    Window,
+                    AppResources.PlaceholderFeedSearch,
+                    ControlType.Edit,
+                    TimeSpan.FromMilliseconds(250));
+                return entry is null || entry.Properties.IsOffscreen.ValueOrDefault;
+            },
+            TimeSpan.FromSeconds(10));
+        Assert.True(closed, "The add sheet did not close after the direct-add action.");
+    }
+
+    /// <summary>
     /// Finds the URL/search entry of the add sheet. MAUI does not propagate
     /// x:Name as automation id on Windows, so the entry is located by its
     /// accessible name (SemanticProperties.Description) or as the sheet's edit
@@ -554,5 +592,55 @@ public sealed class E2EPageHelpers
 
         UiRetry.InvokeOrClick(back);
         return true;
+    }
+
+    // Compact UIA snapshot for navigation timeouts. Only the first few dozen
+    // elements are needed to distinguish "still on the feed list" from "detail
+    // page rendered without its actions anchor"; individual property reads are
+    // guarded because the tree can rebuild while it is being inspected.
+    private string DescribeWindow()
+    {
+        var builder = new StringBuilder("UIA tree snapshot:");
+        try
+        {
+            var elements = Window.FindAllDescendants();
+            var count = 0;
+            foreach (var element in elements)
+            {
+                if (count++ >= 80)
+                {
+                    builder.AppendLine().Append("…");
+                    break;
+                }
+
+                string name;
+                string controlType;
+                string rectangle;
+                string offscreen;
+                try
+                {
+                    name = element.Name.Replace('\r', ' ').Replace('\n', ' ');
+                    controlType = element.ControlType.ToString();
+                    rectangle = element.BoundingRectangle.ToString();
+                    offscreen = element.Properties.IsOffscreen.ValueOrDefault.ToString();
+                }
+                catch (Exception)
+                {
+                    continue;
+                }
+
+                builder.AppendLine();
+                builder.Append("- ").Append(controlType)
+                    .Append(" name='").Append(name).Append('\'')
+                    .Append(" offscreen=").Append(offscreen)
+                    .Append(" rect=").Append(rectangle);
+            }
+        }
+        catch (Exception ex)
+        {
+            builder.Append(' ').Append(ex.GetType().Name).Append(": ").Append(ex.Message);
+        }
+
+        return builder.ToString();
     }
 }
