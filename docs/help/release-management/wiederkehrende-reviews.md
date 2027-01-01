@@ -20,6 +20,8 @@ Alle Cron-Angaben laufen in UTC; jeder Workflow lässt sich zusätzlich jederzei
 
 Die Datumsangaben im Titel werden zur Laufzeit per `date -u` ermittelt und sind damit locale-unabhängig und sortierbar. Die Issue-Bodies enthalten die festen Prüfaufträge an `@softwarewerkstatt` (u. a. Sicherheitsrisiken und CVEs, NuGet-Update-Empfehlungen mit Risikobewertung, Copyright-/Impressums-/Lizenzprüfung).
 
+Der Body des monatlichen Architektur- und Sicherheitsreviews enthält zusätzlich die verbindlichen Rahmenentscheidungen für die Bearbeitung: Die Systemgrenze umfasst App, statische Website, CI/CD sowie Release- und GitHub-Konfiguration; unterstützte Plattformen richten sich nach dem öffentlich dokumentierten Support der jeweiligen Anbieter; das Review ist risikobasiert mit vertiefenden Einzelprüfungen; einfache und zweifelsfreie Empfehlungen werden direkt in einem PR gegen `staging` umgesetzt, komplexe Empfehlungen in Folge-Issues erfasst. Dadurch sind diese Punkte bei jedem monatlich automatisch erzeugten Issue bereits geklärt.
+
 ## Duplikatvermeidung
 
 Alle drei Workflows folgen demselben Muster, das den bestehenden PR-Automatisierungen (`staging-to-main-promotion.yml`, `sync-staging-with-main.yml`) entspricht:
